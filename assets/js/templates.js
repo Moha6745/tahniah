@@ -82,7 +82,7 @@ const TEMPLATES = {
     fields: [
       field({ id: 'title', text: 'تهنئة', y: 26, size: 0.088, font: 'ruqaa', weight: '700', color: 'accent', line: 1.2 }),
       field({ id: 'blessing', text: 'بارك الله لهما وبارك عليهما وجمع بينهما في خير', y: 34, size: 0.03, font: 'naskh', color: 'accent', w: 74, line: 1.6 }),
-      field({ id: 'sender', text: 'يتقدّم «اسم الجهة»\nبأصدق التهاني والتبريكات', y: 45, size: 0.034, weight: '500', w: 76, line: 1.7 }),
+      field({ id: 'sender', text: 'يتقدّم صندوق مكاتفة\nبأصدق التهاني والتبريكات', y: 45, size: 0.034, weight: '500', w: 76, line: 1.7 }),
       field({ id: 'relation', text: 'لابن العم', y: 56.5, size: 0.036, weight: '700', line: 1.5 }),
       field({ id: 'name', text: '', placeholder: 'اسم المُهنَّأ', y: 61.5, size: 0.05, font: 'kufi', weight: '700', color: 'accent', line: 1.35 }),
       field({ id: 'occasion', text: 'بمناسبة عقد قرانه\nنسأل الله له التوفيق والسداد.', y: 69.5, size: 0.034, weight: '500', w: 76, line: 1.7 }),
@@ -95,7 +95,7 @@ const TEMPLATES = {
     background: 'plain', motif: 'none', frame: false, theme: 'sage', photoMode: 'full',
     messages: ['سائلين المولى عز وجل أن يجعله من مواليد السعادة، وأن يُقِرّ به عين والديه'],
     fields: [
-      field({ id: 'sender', text: 'يتقدّم «اسم الجهة» بتهنئة', y: 29, size: 0.034, weight: '500', w: 78 }),
+      field({ id: 'sender', text: 'يتقدّم صندوق مكاتفة بتهنئة', y: 29, size: 0.034, weight: '500', w: 78 }),
       field({ id: 'father', text: '', placeholder: 'اسم الوالد', y: 35, size: 0.038, weight: '700', w: 82, line: 1.6 }),
       field({ id: 'occasion', text: 'بمناسبة قدوم مولوده', y: 41, size: 0.034, weight: '500', w: 78 }),
       field({ id: 'name', text: '', placeholder: 'اسم المولود', y: 51, size: 0.034, font: 'kufi', weight: '700', color: '#f3f1e9', w: 54, line: 1.6 }),
@@ -110,7 +110,7 @@ const TEMPLATES = {
     messages: ['سائلين المولى عز وجل أن يجعلها من مواليد السعادة، وأن يُقِرّ بها عين والديها'],
     fields: [
       field({ id: 'title', text: 'تهنئة', y: 20, size: 0.082, font: 'ruqaa', weight: '700', color: 'accent', line: 1.2 }),
-      field({ id: 'sender', text: 'يتقدّم «اسم الجهة» بتهنئة', y: 30, size: 0.034, weight: '500', w: 78 }),
+      field({ id: 'sender', text: 'يتقدّم صندوق مكاتفة بتهنئة', y: 30, size: 0.034, weight: '500', w: 78 }),
       field({ id: 'father', text: '', placeholder: 'اسم الوالد', y: 36, size: 0.038, weight: '700', w: 82, line: 1.6 }),
       field({ id: 'occasion', text: 'بمناسبة قدوم مولودته', y: 42, size: 0.034, weight: '500', w: 78 }),
       field({ id: 'name', text: '', placeholder: 'اسم المولودة', y: 49, size: 0.044, font: 'kufi', weight: '700', color: 'accent', w: 70, line: 1.5 }),
@@ -124,7 +124,7 @@ const TEMPLATES = {
     background: 'plain', motif: 'none', frame: false, theme: 'sage', photoMode: 'full',
     messages: ['سائلين المولى عز وجل أن يوفقه ويسدد خطاه'],
     fields: [
-      field({ id: 'sender', text: 'يتقدّم «اسم الجهة»\nبأصدق التهاني والتبريكات', y: 37.5, size: 0.032, weight: '500', w: 78, line: 1.7 }),
+      field({ id: 'sender', text: 'يتقدّم صندوق مكاتفة\nبأصدق التهاني والتبريكات', y: 37.5, size: 0.032, weight: '500', w: 78, line: 1.7 }),
       field({ id: 'name', text: '', placeholder: 'اسم المُهنَّأ', y: 50.5, size: 0.034, font: 'kufi', weight: '700', color: '#f3f1e9', w: 60, line: 1.6 }),
       field({ id: 'occasion', text: 'بمناسبة حصوله على درجة الدكتوراه', y: 60, size: 0.034, weight: '700', w: 80 }),
       field({ id: 'wish', text: 'سائلين المولى عز وجل أن يوفقه ويسدد خطاه', y: 67, size: 0.03, w: 76, line: 1.8 }),
