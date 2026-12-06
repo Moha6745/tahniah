@@ -246,6 +246,20 @@ const TEMPLATE_ORDER = [
   'success', 'newborn', 'birthday', 'national', 'recovery', 'newhome', 'thanks', 'umrah',
 ];
 
+/** القوالب المضافة من المستخدم (نماذجه الخاصة) مقابل القوالب الجاهزة. */
+const MY_TEMPLATE_IDS = ['nikah', 'newbornCard'];
+const READY_TEMPLATE_IDS = TEMPLATE_ORDER.filter((id) => !MY_TEMPLATE_IDS.includes(id));
+
+/** يضيف قالبًا محفوظًا من المستخدم إلى القوالب المتاحة. */
+function registerTemplate(def) {
+  const t = Object.assign({ motif: 'none', frame: false, background: 'gradient', photoMode: 'full' }, def);
+  t.fields = (def.fields || []).map((f) => field(f));
+  t.messages = def.messages || [''];
+  TEMPLATES[t.id] = t;
+  if (!MY_TEMPLATE_IDS.includes(t.id)) MY_TEMPLATE_IDS.push(t.id);
+  return t;
+}
+
 /** نسخة عميقة من صناديق القالب، صالحة للتحرير. */
 function cloneFields(templateId) {
   return TEMPLATES[templateId].fields.map((f) => Object.assign({}, f));

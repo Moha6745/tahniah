@@ -1,7 +1,6 @@
 /*
- * app.js — محرّر البطاقة
- * الصناديق تُحرَّر فوق البطاقة نفسها: النص يُكتب داخل الصندوق، ويُسحب من مقبضه.
- * اللوحة ترسم كل شيء؛ الصندوق قيد التحرير وحده يعرض نصّه في طبقة HTML فوقها.
+ * app.js — شاشة اختيار القالب ثم محرّر البطاقة
+ * التدفّق: اختر القالب وإعداداته ← أنشئ البطاقة ← حرّر نصوصها فوقها مباشرة.
  */
 (() => {
   'use strict';
@@ -9,10 +8,18 @@
   const $ = (sel) => document.querySelector(sel);
 
   const el = {
+    start: $('#start'),
+    editor: $('#editor'),
+    templateSelect: $('#templateSelect'),
+    templateNote: $('#templateNote'),
+    thumb: $('#thumb'),
+    startBtn: $('#startBtn'),
+    deleteTemplate: $('#deleteTemplate'),
+    back: $('#back'),
+    editorTitle: $('#editorTitle'),
     canvas: $('#card'),
     wrap: $('#cardWrap'),
     overlay: $('#overlay'),
-    templates: $('#templates'),
     themes: $('#themes'),
     sizes: $('#sizes'),
     pattern: $('#pattern'),
@@ -21,6 +28,8 @@
     photoClear: $('#photoClear'),
     addBox: $('#addBox'),
     reset: $('#reset'),
+    saveName: $('#saveName'),
+    saveTemplate: $('#saveTemplate'),
     download: $('#download'),
     copyImage: $('#copyImage'),
     copyLink: $('#copyLink'),
@@ -46,6 +55,9 @@
     signoff: 'الخاتمة', father: 'اسم الوالد', wish: 'الدعاء',
   };
 
+  const STORE_KEY = 'tahniah:v1';
+  const MINE_KEY = 'tahniah:mytemplates';
+
   const state = {
     template: 'nikah',
     theme: TEMPLATES.nikah.theme,
@@ -61,15 +73,260 @@
   let selectedId = null;
   let editingId = null;
 
-  /* ───────────────── الرسم ───────────────── */
+  /* ───────────────── التخزين المحلي ───────────────── */
+
+  function readJSON(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || null; } catch { return null; }
+  }
+
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* تصفّح خاص */ }
+  }
+
+  /** قوالب المستخدم المحفوظة تُسجَّل مع القوالب المدمجة عند الإقلاع. */
+  function loadMyTemplates() {
+    const saved = readJSON(MINE_KEY) || {};
+    for (const def of Object.values(saved)) registerTemplate(def);
+  }
+
+  function readStore() { return readJSON(STORE_KEY) || {}; }
+
+  /** يحفظ تعديلات كل قالب على حدة، فتعود كما تركتها عند اختياره مجددًا. */
+  function saveStore() {
+    const store = readStore();
+    Object.assign(store, {
+      template: state.template, theme: state.theme, themeTouched: state.themeTouched,
+      size: state.size, pattern: state.pattern, motif: state.motif,
+    });
+    store.edits = store.edits || {};
+    store.edits[state.template] = fieldDiffs(state.template, state.fields);
+    writeJSON(STORE_KEY, store);
+  }
+
+  function restoreStore() {
+    const store = readStore();
+    if (!store.template || !TEMPLATES[store.template]) return false;
+    state.template = store.template;
+    state.theme = THEMES[store.theme] ? store.theme : TEMPLATES[store.template].theme;
+    state.themeTouched = !!store.themeTouched;
+    state.size = SIZES[store.size] ? store.size : 'portrait';
+    state.pattern = store.pattern !== false;
+    state.motif = store.motif !== false;
+    state.fields = applyDiffs(state.template, (store.edits || {})[state.template]);
+    return true;
+  }
+
+  function forgetTemplate(id) {
+    const store = readStore();
+    if (store.edits) delete store.edits[id];
+    writeJSON(STORE_KEY, store);
+  }
+
+  /* ───────────────── فروق الصناديق (للحفظ والرابط) ───────────────── */
+
+  function fieldDiffs(templateId, fields) {
+    const base = cloneFields(templateId);
+    const f = [];
+    for (const cur of fields) {
+      const orig = base.find((b) => b.id === cur.id);
+      if (!orig) { f.push(Object.assign({}, cur)); continue; }
+      const d = { id: cur.id };
+      let changed = false;
+      for (const key of Object.keys(cur)) {
+        if (JSON.stringify(cur[key]) !== JSON.stringify(orig[key])) { d[key] = cur[key]; changed = true; }
+      }
+      if (changed) f.push(d);
+    }
+    const r = base.filter((b) => !fields.some((x) => x.id === b.id)).map((b) => b.id);
+    return { f, r };
+  }
+
+  function applyDiffs(templateId, diffs) {
+    let fields = cloneFields(templateId);
+    if (!diffs) return fields;
+    if (Array.isArray(diffs.r)) fields = fields.filter((x) => !diffs.r.includes(x.id));
+    for (const d of diffs.f || []) {
+      const target = fields.find((x) => x.id === d.id);
+      if (target) Object.assign(target, d);
+      else fields.push(field(d));
+    }
+    return fields;
+  }
+
+  /* ───────────────── رابط المشاركة ───────────────── */
+
+  function b64encode(str) {
+    return btoa(String.fromCharCode(...new TextEncoder().encode(str)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function b64decode(str) {
+    const pad = str.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(pad + '='.repeat((4 - (pad.length % 4)) % 4));
+    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  }
+
+  function serialize() {
+    const { f, r } = fieldDiffs(state.template, state.fields);
+    const payload = { t: state.template, c: state.theme, s: state.size };
+    if (!state.pattern) payload.p = 0;
+    if (!state.motif) payload.m = 0;
+    if (f.length) payload.f = f;
+    if (r.length) payload.r = r;
+    return b64encode(JSON.stringify(payload));
+  }
+
+  function deserialize(token) {
+    let payload;
+    try { payload = JSON.parse(b64decode(token)); } catch { return false; }
+    if (!payload || !TEMPLATES[payload.t]) return false;
+    state.template = payload.t;
+    state.theme = THEMES[payload.c] ? payload.c : TEMPLATES[payload.t].theme;
+    state.themeTouched = state.theme !== TEMPLATES[payload.t].theme;
+    state.size = SIZES[payload.s] ? payload.s : 'portrait';
+    state.pattern = payload.p !== 0;
+    state.motif = payload.m !== 0;
+    state.fields = applyDiffs(payload.t, { f: payload.f, r: payload.r });
+    return true;
+  }
+
+  function shareURL() {
+    return `${location.origin}${location.pathname}#c=${serialize()}`;
+  }
+
+  /**
+   * الحفظ المحلي فقط؛ لا نكتب الرابط تلقائيًا كي تبدأ كل زيارة من شاشة
+   * الاختيار، ويبقى الرابط ذا المحتوى خاصًّا بمن شاركته معه.
+   */
+  function syncHash() {
+    saveStore();
+  }
+
+  /* ───────────────── شاشة الاختيار ───────────────── */
+
+  function buildTemplateSelect() {
+    el.templateSelect.innerHTML = '';
+    const groups = [
+      ['قوالبي', MY_TEMPLATE_IDS],
+      ['القوالب الجاهزة', READY_TEMPLATE_IDS],
+    ];
+    for (const [label, ids] of groups) {
+      if (!ids.length) continue;
+      const g = document.createElement('optgroup');
+      g.label = label;
+      for (const id of ids) {
+        if (!TEMPLATES[id]) continue;
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = TEMPLATES[id].label;
+        g.appendChild(opt);
+      }
+      el.templateSelect.appendChild(g);
+    }
+    el.templateSelect.value = state.template;
+  }
+
+  /** معاينة مصغّرة للقالب المختار بإعداداته الحالية. */
+  function drawThumb() {
+    const size = SIZES[state.size];
+    const width = 300;
+    el.thumb.style.width = `${width}px`;
+    el.thumb.style.height = `${Math.round((width * size.h) / size.w)}px`;
+    CardRenderer.render(el.thumb, state);
+    const mine = MY_TEMPLATE_IDS.includes(state.template);
+    const saved = readJSON(MINE_KEY) || {};
+    el.deleteTemplate.hidden = !saved[state.template];
+    el.templateNote.textContent = mine
+      ? 'من قوالبك — تنسيق ثابت جاهز، تكتب فيه الأسماء فقط.'
+      : 'قالب جاهز — يمكنك تعديل نصوصه وحفظه في قوالبك.';
+  }
+
+  function showView(name) {
+    const editing = name === 'editor';
+    el.start.hidden = editing;
+    el.editor.hidden = !editing;
+    if (editing) {
+      el.editorTitle.textContent = TEMPLATES[state.template].label;
+      refresh();
+    } else {
+      if (location.hash) history.replaceState(null, '', location.pathname);
+      buildTemplateSelect();
+      syncControls();
+      drawThumb();
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  }
+
+  /* ───────────────── عناصر الإعدادات ───────────────── */
+
+  function buildThemes() {
+    el.themes.innerHTML = '';
+    for (const t of Object.values(THEMES)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.dataset.id = t.id;
+      b.title = t.label;
+      b.setAttribute('aria-label', `لون ${t.label}`);
+      b.style.setProperty('--sw-bg', t.bg1);
+      b.style.setProperty('--sw-accent', t.accent);
+      b.addEventListener('click', () => {
+        state.theme = t.id;
+        state.themeTouched = true;
+        syncControls();
+        drawThumb();
+        saveStore();
+      });
+      el.themes.appendChild(b);
+    }
+  }
+
+  function buildSizes() {
+    el.sizes.innerHTML = '';
+    for (const s of Object.values(SIZES)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip chip--sm';
+      b.dataset.id = s.id;
+      b.textContent = s.label;
+      b.addEventListener('click', () => {
+        state.size = s.id;
+        syncControls();
+        drawThumb();
+        saveStore();
+      });
+      el.sizes.appendChild(b);
+    }
+  }
+
+  function syncControls() {
+    for (const b of el.themes.children) b.setAttribute('aria-pressed', String(b.dataset.id === state.theme));
+    for (const b of el.sizes.children) b.setAttribute('aria-pressed', String(b.dataset.id === state.size));
+    el.pattern.checked = state.pattern;
+    el.motif.checked = state.motif;
+    el.photoClear.hidden = !state.photo;
+    el.templateSelect.value = state.template;
+    document.documentElement.style.setProperty('--card-accent', THEMES[state.theme].accent);
+  }
+
+  function selectTemplate(id, fresh) {
+    state.template = id;
+    if (fresh) forgetTemplate(id);
+    state.fields = applyDiffs(id, fresh ? null : (readStore().edits || {})[id]);
+    if (!state.themeTouched) state.theme = TEMPLATES[id].theme;
+    selectedId = null;
+    editingId = null;
+  }
+
+  /* ───────────────── المحرّر: الرسم ───────────────── */
 
   let pending = false;
 
   function draw() {
     pending = false;
-    const dims = CardRenderer.render(el.canvas, state, { skipField: editingId });
-    el.canvas.style.aspectRatio = `${dims.width} / ${dims.height}`;
-    el.dims.textContent = `${dims.width}×${dims.height}`;
+    const d = CardRenderer.render(el.canvas, state, { skipField: editingId });
+    el.canvas.style.aspectRatio = `${d.width} / ${d.height}`;
+    el.dims.textContent = `${d.width}×${d.height}`;
     placeBoxes();
   }
 
@@ -79,21 +336,34 @@
     requestAnimationFrame(draw);
   }
 
-  function dims() {
-    return SIZES[state.size];
+  function dims() { return SIZES[state.size]; }
+
+  function scale() { return el.canvas.clientWidth / dims().w || 1; }
+
+  function refresh() {
+    syncControls();
+    buildBoxes();
+    renderToolbar();
+    syncHash();
+    scheduleDraw();
   }
 
-  /** معامل التحويل بين بكسل التصدير وبكسل الشاشة. */
-  function scale() {
-    return el.canvas.clientWidth / dims().w || 1;
-  }
-
-  /* ───────────────── طبقة الصناديق ───────────────── */
+  /* ───────────────── المحرّر: الصناديق ───────────────── */
 
   function buildBoxes() {
     el.overlay.innerHTML = '';
     for (const f of state.fields) el.overlay.appendChild(makeBox(f));
     placeBoxes();
+  }
+
+  let plaintextSupport;
+  function supportsPlaintext() {
+    if (plaintextSupport === undefined) {
+      const probe = document.createElement('div');
+      probe.contentEditable = 'plaintext-only';
+      plaintextSupport = probe.contentEditable === 'plaintext-only';
+    }
+    return plaintextSupport;
   }
 
   function makeBox(f) {
@@ -137,20 +407,10 @@
       });
       box.appendChild(text);
     } else {
-      box.addEventListener('click', () => select(f.id));
       box.tabIndex = 0;
+      box.addEventListener('click', () => select(f.id));
     }
     return box;
-  }
-
-  let plaintextSupport;
-  function supportsPlaintext() {
-    if (plaintextSupport === undefined) {
-      const probe = document.createElement('div');
-      probe.contentEditable = 'plaintext-only';
-      plaintextSupport = probe.contentEditable === 'plaintext-only';
-    }
-    return plaintextSupport;
   }
 
   /** يضع كل صندوق فوق موضعه على اللوحة بنفس إحداثيات الرسم. */
@@ -190,8 +450,6 @@
     return state.fields.find((f) => f.id === selectedId) || null;
   }
 
-  /* ───────────────── السحب ───────────────── */
-
   function startDrag(e, f) {
     e.preventDefault();
     select(f.id);
@@ -220,7 +478,7 @@
     e.target.addEventListener('pointerup', up);
   }
 
-  /* ───────────────── شريط التنسيق ───────────────── */
+  /* ───────────────── المحرّر: شريط التنسيق ───────────────── */
 
   function buildToolbarStatics() {
     el.tbFont.innerHTML = '';
@@ -264,7 +522,6 @@
     el.tbAlign.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.align === f.align)));
   }
 
-  /** يعدّل الصندوق المحدَّد ثم يعيد الرسم. */
   function patch(changes) {
     const f = selectedField();
     if (!f) return;
@@ -298,194 +555,52 @@
     syncHash();
   }
 
-  /* ───────────────── الحالة في الرابط ───────────────── */
+  /* ───────────────── قوالبي ───────────────── */
 
-  function b64encode(str) {
-    return btoa(String.fromCharCode(...new TextEncoder().encode(str)))
-      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-
-  function b64decode(str) {
-    const pad = str.replace(/-/g, '+').replace(/_/g, '/');
-    const bin = atob(pad + '='.repeat((4 - (pad.length % 4)) % 4));
-    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
-  }
-
-  /** فروق الصناديق عن القالب الأصلي؛ تُستخدم للرابط وللحفظ المحلي. */
-  function fieldDiffs(templateId, fields) {
-    const base = cloneFields(templateId);
-    const f = [];
-    for (const cur of fields) {
-      const orig = base.find((b) => b.id === cur.id);
-      if (!orig) { f.push(Object.assign({}, cur)); continue; }
-      const d = { id: cur.id };
-      let changed = false;
-      for (const key of Object.keys(cur)) {
-        if (JSON.stringify(cur[key]) !== JSON.stringify(orig[key])) { d[key] = cur[key]; changed = true; }
-      }
-      if (changed) f.push(d);
-    }
-    const r = base.filter((b) => !fields.some((x) => x.id === b.id)).map((b) => b.id);
-    return { f, r };
-  }
-
-  /** يبني صناديق القالب ثم يطبّق عليها الفروق المحفوظة. */
-  function applyDiffs(templateId, diffs) {
-    let fields = cloneFields(templateId);
-    if (!diffs) return fields;
-    if (Array.isArray(diffs.r)) fields = fields.filter((x) => !diffs.r.includes(x.id));
-    for (const d of diffs.f || []) {
-      const target = fields.find((x) => x.id === d.id);
-      if (target) Object.assign(target, d);
-      else fields.push(field(d));
-    }
-    return fields;
-  }
-
-  function serialize() {
-    const { f, r } = fieldDiffs(state.template, state.fields);
-    const payload = { t: state.template, c: state.theme, s: state.size };
-    if (!state.pattern) payload.p = 0;
-    if (!state.motif) payload.m = 0;
-    if (f.length) payload.f = f;
-    if (r.length) payload.r = r;
-    return b64encode(JSON.stringify(payload));
-  }
-
-  function deserialize(token) {
-    let payload;
-    try { payload = JSON.parse(b64decode(token)); } catch { return false; }
-    if (!payload || !TEMPLATES[payload.t]) return false;
-    state.template = payload.t;
-    state.theme = THEMES[payload.c] ? payload.c : TEMPLATES[payload.t].theme;
-    state.themeTouched = state.theme !== TEMPLATES[payload.t].theme;
-    state.size = SIZES[payload.s] ? payload.s : 'portrait';
-    state.pattern = payload.p !== 0;
-    state.motif = payload.m !== 0;
-    state.fields = applyDiffs(payload.t, { f: payload.f, r: payload.r });
-    return true;
-  }
-
-  /* ───────────────── الحفظ المحلي ───────────────── */
-
-  const STORE_KEY = 'tahniah:v1';
-
-  function readStore() {
-    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; }
-  }
-
-  /** يحفظ تعديلات كل قالب على حدة، فتعود كما تركتها عند اختياره مجددًا. */
-  function saveStore() {
-    const store = readStore();
-    store.template = state.template;
-    store.theme = state.theme;
-    store.themeTouched = state.themeTouched;
-    store.size = state.size;
-    store.pattern = state.pattern;
-    store.motif = state.motif;
-    store.edits = store.edits || {};
-    store.edits[state.template] = fieldDiffs(state.template, state.fields);
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* وضع التصفّح الخاص */ }
-  }
-
-  function restoreStore() {
-    const store = readStore();
-    if (!store.template || !TEMPLATES[store.template]) return false;
-    state.template = store.template;
-    state.theme = THEMES[store.theme] ? store.theme : TEMPLATES[store.template].theme;
-    state.themeTouched = !!store.themeTouched;
-    state.size = SIZES[store.size] ? store.size : 'portrait';
-    state.pattern = store.pattern !== false;
-    state.motif = store.motif !== false;
-    state.fields = applyDiffs(state.template, (store.edits || {})[state.template]);
-    return true;
-  }
-
-  function forgetTemplate(id) {
-    const store = readStore();
-    if (store.edits) delete store.edits[id];
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* تجاهل */ }
-  }
-
-  function shareURL() {
-    return `${location.origin}${location.pathname}#c=${serialize()}`;
-  }
-
-  function syncHash() {
-    history.replaceState(null, '', shareURL());
-    saveStore();
-  }
-
-  /* ───────────────── عناصر اللوحة الجانبية ───────────────── */
-
-  function buildTemplates() {
-    el.templates.innerHTML = '';
-    for (const id of TEMPLATE_ORDER) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip';
-      b.dataset.id = id;
-      b.textContent = TEMPLATES[id].label;
-      b.addEventListener('click', () => selectTemplate(id));
-      el.templates.appendChild(b);
-    }
-  }
-
-  function buildThemes() {
-    el.themes.innerHTML = '';
-    for (const t of Object.values(THEMES)) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'swatch';
-      b.dataset.id = t.id;
-      b.title = t.label;
-      b.setAttribute('aria-label', `لون ${t.label}`);
-      b.style.setProperty('--sw-bg', t.bg1);
-      b.style.setProperty('--sw-accent', t.accent);
-      b.addEventListener('click', () => {
-        state.theme = t.id;
-        state.themeTouched = true;
-        refresh();
-      });
-      el.themes.appendChild(b);
-    }
-  }
-
-  function buildSizes() {
-    el.sizes.innerHTML = '';
-    for (const s of Object.values(SIZES)) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip chip--sm';
-      b.dataset.id = s.id;
-      b.textContent = s.label;
-      b.addEventListener('click', () => { state.size = s.id; refresh(); });
-      el.sizes.appendChild(b);
-    }
-  }
-
-  function selectTemplate(id, fresh) {
-    state.template = id;
-    if (fresh) forgetTemplate(id);
-    state.fields = applyDiffs(id, fresh ? null : (readStore().edits || {})[id]);
-    if (!state.themeTouched) state.theme = TEMPLATES[id].theme;
-    selectedId = null;
-    editingId = null;
-    refresh();
-  }
-
-  function refresh() {
-    for (const b of el.templates.children) b.setAttribute('aria-pressed', String(b.dataset.id === state.template));
-    for (const b of el.themes.children) b.setAttribute('aria-pressed', String(b.dataset.id === state.theme));
-    for (const b of el.sizes.children) b.setAttribute('aria-pressed', String(b.dataset.id === state.size));
-    el.pattern.checked = state.pattern;
-    el.motif.checked = state.motif;
-    el.photoClear.hidden = !state.photo;
-    document.documentElement.style.setProperty('--card-accent', THEMES[state.theme].accent);
-    buildBoxes();
-    renderToolbar();
+  function saveAsTemplate() {
+    const label = (el.saveName.value || '').trim() || `${TEMPLATES[state.template].label} (نسخة)`;
+    const src = TEMPLATES[state.template];
+    const def = {
+      id: `my-${Date.now().toString(36)}`,
+      label,
+      eyebrow: src.eyebrow,
+      title: src.title,
+      background: src.background,
+      motif: src.motif,
+      frame: src.frame,
+      photoMode: src.photoMode,
+      theme: state.theme,
+      messages: src.messages,
+      fields: state.fields.map((f) => Object.assign({}, f)),
+    };
+    const saved = readJSON(MINE_KEY) || {};
+    saved[def.id] = def;
+    writeJSON(MINE_KEY, saved);
+    registerTemplate(def);
+    state.template = def.id;
+    el.saveName.value = '';
+    el.editorTitle.textContent = label;
+    buildTemplateSelect();
     syncHash();
-    scheduleDraw();
+    toast(`حُفظ القالب «${label}» في قوالبك`);
+  }
+
+  function deleteMyTemplate() {
+    const id = state.template;
+    const saved = readJSON(MINE_KEY) || {};
+    if (!saved[id]) return;
+    const label = saved[id].label;
+    delete saved[id];
+    writeJSON(MINE_KEY, saved);
+    delete TEMPLATES[id];
+    const i = MY_TEMPLATE_IDS.indexOf(id);
+    if (i > -1) MY_TEMPLATE_IDS.splice(i, 1);
+    forgetTemplate(id);
+    selectTemplate(MY_TEMPLATE_IDS[0] || READY_TEMPLATE_IDS[0]);
+    buildTemplateSelect();
+    syncControls();
+    drawThumb();
+    toast(`حُذف القالب «${label}»`);
   }
 
   /* ───────────────── إجراءات ───────────────── */
@@ -502,8 +617,7 @@
   function fileName() {
     const d = new Date();
     const pad = (n) => String(n).padStart(2, '0');
-    const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
-    return `tahniah-${state.template}-${stamp}.png`;
+    return `tahniah-${state.template}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.png`;
   }
 
   function downloadPNG() {
@@ -551,6 +665,7 @@
 
   async function copyLink() {
     const url = shareURL();
+    history.replaceState(null, '', url);   // ليطابق شريط العنوان ما نُسخ
     try {
       await navigator.clipboard.writeText(url);
       toast('تم نسخ رابط البطاقة');
@@ -569,30 +684,47 @@
 
   function loadPhoto(file) {
     if (!file) return;
-    const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => { state.photo = img; el.photoClear.hidden = false; scheduleDraw(); };
+    img.onload = () => {
+      state.photo = img;
+      el.photoClear.hidden = false;
+      drawThumb();
+      if (!el.editor.hidden) scheduleDraw();
+    };
     img.onerror = () => toast('تعذّر فتح الصورة');
-    img.src = url;
+    img.src = URL.createObjectURL(file);
   }
 
   /* ───────────────── التهيئة ───────────────── */
 
   function bind() {
-    el.pattern.addEventListener('change', () => { state.pattern = el.pattern.checked; scheduleDraw(); syncHash(); });
-    el.motif.addEventListener('change', () => { state.motif = el.motif.checked; scheduleDraw(); syncHash(); });
-    el.addBox.addEventListener('click', addBox);
-    el.reset.addEventListener('click', () => selectTemplate(state.template, true));
-    el.download.addEventListener('click', downloadPNG);
-    el.copyImage.addEventListener('click', copyImage);
-    el.copyLink.addEventListener('click', copyLink);
+    el.templateSelect.addEventListener('change', () => {
+      selectTemplate(el.templateSelect.value);
+      syncControls();
+      drawThumb();
+      saveStore();
+    });
+    el.startBtn.addEventListener('click', () => showView('editor'));
+    el.back.addEventListener('click', () => showView('start'));
+    el.deleteTemplate.addEventListener('click', deleteMyTemplate);
+
+    el.pattern.addEventListener('change', () => { state.pattern = el.pattern.checked; drawThumb(); saveStore(); });
+    el.motif.addEventListener('change', () => { state.motif = el.motif.checked; drawThumb(); saveStore(); });
     el.photo.addEventListener('change', () => loadPhoto(el.photo.files[0]));
     el.photoClear.addEventListener('click', () => {
       state.photo = null;
       el.photo.value = '';
       el.photoClear.hidden = true;
-      scheduleDraw();
+      drawThumb();
+      if (!el.editor.hidden) scheduleDraw();
     });
+
+    el.addBox.addEventListener('click', addBox);
+    el.reset.addEventListener('click', () => { selectTemplate(state.template, true); refresh(); });
+    el.saveTemplate.addEventListener('click', saveAsTemplate);
+    el.download.addEventListener('click', downloadPNG);
+    el.copyImage.addEventListener('click', copyImage);
+    el.copyLink.addEventListener('click', copyLink);
 
     el.tbFont.addEventListener('change', () => patch({ font: el.tbFont.value }));
     el.tbBold.addEventListener('click', () => patch({ weight: String(selectedField().weight) === '700' ? '400' : '700' }));
@@ -608,20 +740,23 @@
     window.addEventListener('resize', placeBoxes);
     if (window.ResizeObserver) new ResizeObserver(placeBoxes).observe(el.canvas);
     window.addEventListener('hashchange', () => {
-      const token = new URLSearchParams(location.hash.slice(1)).get('c');
-      if (token && deserialize(token)) refresh();
+      const t = new URLSearchParams(location.hash.slice(1)).get('c');
+      if (t && deserialize(t)) showView('editor');
     });
   }
 
+  loadMyTemplates();
   const token = new URLSearchParams(location.hash.slice(1)).get('c');
-  if (!(token && deserialize(token))) restoreStore();
-  buildTemplates();
+  const fromLink = !!(token && deserialize(token));
+  if (!fromLink) restoreStore();
   buildThemes();
   buildSizes();
   buildToolbarStatics();
   bind();
-  refresh();
+  showView(fromLink ? 'editor' : 'start');
 
   // الخطوط العربية تصل بعد أول رسمة؛ نعيد الرسم كي تظهر بقياساتها الصحيحة.
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { scheduleDraw(); placeBoxes(); });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { drawThumb(); if (!el.editor.hidden) { scheduleDraw(); placeBoxes(); } });
+  }
 })();

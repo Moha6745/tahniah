@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>تهنئة — محرّر بطاقات التهاني</title>
-  <meta name="description" content="محرّر بطاقات تهنئة عربية: اختر القالب، واكتب داخل صناديق النص على البطاقة مباشرة، ثم نزّلها صورة جاهزة.">
+  <meta name="description" content="اختر قالب تهنئة عربي وإعداداته، ثم حرّر نصوصه فوق البطاقة مباشرة ونزّله صورة جاهزة.">
   <meta name="theme-color" content="#07271f">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307271f'/%3E%3Cpath d='M16 6l2.6 6.6L25.4 15l-6.8 2.4L16 24l-2.6-6.6L6.6 15l6.8-2.4z' fill='%23d9b06a'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,24 +13,86 @@
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-  <a class="skip" href="#panel">تجاوز إلى الإعدادات</a>
-
   <header class="site-head">
     <div class="brand">
       <span class="brand__mark" aria-hidden="true"></span>
       <span>
         <strong>تهنئة</strong>
-        <small>اكتب داخل البطاقة مباشرة، وحرّك الصناديق كما تشاء</small>
+        <small>اختر القالب، ثم حرّر نصوصه فوق البطاقة</small>
       </span>
     </div>
     <p class="site-head__note">كل شيء يعمل في متصفّحك: لا تسجيل، ولا رفع لأي بيانات.</p>
   </header>
 
-  <main class="layout">
-    <section class="preview" aria-label="البطاقة">
+  <main>
+    <!-- ١) شاشة الاختيار -->
+    <section class="start" id="start" aria-label="اختيار القالب">
+      <div class="sheet">
+        <h1 class="sheet__title">اختر قالب التهنئة</h1>
+        <p class="hint">حدّد القالب وإعداداته، ثم أنشئ البطاقة وعدّل نصوصها فوقها مباشرة.</p>
+
+        <div class="sheet__grid">
+          <div class="sheet__form">
+            <div class="field">
+              <label class="field__label" for="templateSelect">القالب</label>
+              <select id="templateSelect" class="input input--select"></select>
+              <p class="hint" id="templateNote"></p>
+            </div>
+
+            <fieldset class="field">
+              <legend class="field__label">اللون</legend>
+              <div class="swatches" id="themes"></div>
+            </fieldset>
+
+            <fieldset class="field">
+              <legend class="field__label">المقاس</legend>
+              <div class="chips" id="sizes"></div>
+            </fieldset>
+
+            <fieldset class="field">
+              <legend class="field__label">الخلفية والزخرفة</legend>
+              <div class="toggles">
+                <label class="toggle"><input type="checkbox" id="pattern" checked> نقشة الخلفية</label>
+                <label class="toggle"><input type="checkbox" id="motif" checked> زخرفة القالب</label>
+              </div>
+              <div class="row">
+                <label class="btn btn--ghost btn--sm file">
+                  صورة خلفية
+                  <input type="file" id="photo" accept="image/*" hidden>
+                </label>
+                <button type="button" id="photoClear" class="btn btn--ghost btn--sm" hidden>إزالة الصورة</button>
+              </div>
+            </fieldset>
+
+            <div class="row row--end">
+              <button type="button" id="startBtn" class="btn btn--primary btn--block">إنشاء البطاقة ←</button>
+              <button type="button" id="deleteTemplate" class="btn btn--danger btn--sm" hidden>حذف القالب من قوالبي</button>
+            </div>
+          </div>
+
+          <div class="sheet__preview">
+            <canvas id="thumb" width="540" height="675" role="img" aria-label="معاينة القالب"></canvas>
+            <span class="dims">معاينة مصغّرة</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ٢) المحرّر -->
+    <section class="editor" id="editor" aria-label="تحرير البطاقة" hidden>
+      <div class="editor__head">
+        <button type="button" id="back" class="btn btn--ghost btn--sm">→ تغيير القالب</button>
+        <strong id="editorTitle"></strong>
+        <span class="editor__actions">
+          <button type="button" id="download" class="btn btn--primary btn--sm">تنزيل PNG</button>
+          <button type="button" id="copyImage" class="btn btn--sm">نسخ الصورة</button>
+          <button type="button" id="copyLink" class="btn btn--sm">نسخ الرابط</button>
+        </span>
+      </div>
+
       <div class="stage">
         <div class="card-wrap" id="cardWrap">
-          <canvas id="card" width="1080" height="1350" role="img" aria-label="معاينة بطاقة التهنئة"></canvas>
+          <canvas id="card" width="1080" height="1350" role="img" aria-label="بطاقة التهنئة"></canvas>
           <div class="overlay" id="overlay"></div>
         </div>
       </div>
@@ -59,51 +121,14 @@
         <button type="button" id="tbDelete" class="btn btn--danger btn--sm">حذف الصندوق</button>
       </div>
 
-      <div class="preview__bar">
+      <div class="editor__foot">
         <span class="dims">قياس التصدير <bdi id="dims">1080×1350</bdi> بكسل</span>
-        <div class="preview__actions">
-          <button type="button" id="download" class="btn btn--primary">تنزيل PNG</button>
-          <button type="button" id="copyImage" class="btn">نسخ الصورة</button>
-          <button type="button" id="copyLink" class="btn">نسخ الرابط</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel" id="panel" aria-label="إعدادات البطاقة">
-      <fieldset class="field">
-        <legend class="field__label">القالب</legend>
-        <div class="chips" id="templates"></div>
-        <p class="hint">كل قالب يأتي بتنسيق ثابت وصناديق جاهزة؛ اضغط على أي صندوق في البطاقة لتكتب داخله، واسحبه من المقبض لتحريكه.</p>
-      </fieldset>
-
-      <fieldset class="field">
-        <legend class="field__label">اللون</legend>
-        <div class="swatches" id="themes"></div>
-      </fieldset>
-
-      <fieldset class="field">
-        <legend class="field__label">المقاس</legend>
-        <div class="chips" id="sizes"></div>
-      </fieldset>
-
-      <fieldset class="field">
-        <legend class="field__label">الخلفية والزخرفة</legend>
-        <div class="toggles">
-          <label class="toggle"><input type="checkbox" id="pattern" checked> نقشة الخلفية</label>
-          <label class="toggle"><input type="checkbox" id="motif" checked> زخرفة القالب</label>
-        </div>
-        <div class="row">
-          <label class="btn btn--ghost btn--sm file">
-            صورة خلفية
-            <input type="file" id="photo" accept="image/*" hidden>
-          </label>
-          <button type="button" id="photoClear" class="btn btn--ghost btn--sm" hidden>إزالة الصورة</button>
-        </div>
-      </fieldset>
-
-      <div class="field">
-        <button type="button" id="addBox" class="btn btn--block">+ إضافة صندوق نص</button>
-        <button type="button" id="reset" class="btn btn--ghost btn--block">إعادة القالب كما كان</button>
+        <span class="row">
+          <button type="button" id="addBox" class="btn btn--sm">+ صندوق نص</button>
+          <button type="button" id="reset" class="btn btn--ghost btn--sm">إعادة القالب كما كان</button>
+          <input type="text" id="saveName" class="input input--tiny" placeholder="اسم القالب" maxlength="40">
+          <button type="button" id="saveTemplate" class="btn btn--sm">حفظ في قوالبي</button>
+        </span>
       </div>
     </section>
   </main>
