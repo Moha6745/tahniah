@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تهنئة — محرّر بطاقات التهاني</title>
+  <meta name="description" content="محرّر بطاقات تهنئة عربية: اختر القالب، واكتب داخل صناديق النص على البطاقة مباشرة، ثم نزّلها صورة جاهزة.">
+  <meta name="theme-color" content="#07271f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307271f'/%3E%3Cpath d='M16 6l2.6 6.6L25.4 15l-6.8 2.4L16 24l-2.6-6.6L6.6 15l6.8-2.4z' fill='%23d9b06a'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;500;700&family=Reem+Kufi:wght@400..700&family=Tajawal:wght@300;400;500;700&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip" href="#panel">تجاوز إلى الإعدادات</a>
+
+  <header class="site-head">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <span>
+        <strong>تهنئة</strong>
+        <small>اكتب داخل البطاقة مباشرة، وحرّك الصناديق كما تشاء</small>
+      </span>
+    </div>
+    <p class="site-head__note">كل شيء يعمل في متصفّحك: لا تسجيل، ولا رفع لأي بيانات.</p>
+  </header>
+
+  <main class="layout">
+    <section class="preview" aria-label="البطاقة">
+      <div class="stage">
+        <div class="card-wrap" id="cardWrap">
+          <canvas id="card" width="1080" height="1350" role="img" aria-label="معاينة بطاقة التهنئة"></canvas>
+          <div class="overlay" id="overlay"></div>
+        </div>
+      </div>
+
+      <div class="toolbar" id="toolbar" hidden>
+        <span class="toolbar__label">تنسيق: <b id="tbLabel"></b></span>
+        <span class="toolbar__group" data-text-only>
+          <select id="tbFont" class="input input--select input--tiny" aria-label="نوع الخط"></select>
+          <button type="button" id="tbBold" class="btn btn--icon" aria-pressed="false" title="تغميق">B</button>
+          <button type="button" id="tbSmaller" class="btn btn--icon" title="تصغير">A−</button>
+          <button type="button" id="tbBigger" class="btn btn--icon" title="تكبير">A+</button>
+        </span>
+        <span class="toolbar__group" data-text-only>
+          <span class="dots" id="tbColors"></span>
+          <input type="color" id="tbCustom" class="color" value="#b08b3f" aria-label="لون مخصّص" title="لون مخصّص">
+        </span>
+        <span class="toolbar__group" id="tbAlign" data-text-only>
+          <button type="button" class="btn btn--icon" data-align="right" title="محاذاة لليمين">⇥</button>
+          <button type="button" class="btn btn--icon" data-align="center" title="توسيط">≡</button>
+          <button type="button" class="btn btn--icon" data-align="left" title="محاذاة لليسار">⇤</button>
+        </span>
+        <label class="toolbar__group toolbar__width">
+          العرض
+          <input type="range" id="tbWidth" min="15" max="96" step="1" aria-label="عرض الصندوق">
+        </label>
+        <button type="button" id="tbDelete" class="btn btn--danger btn--sm">حذف الصندوق</button>
+      </div>
+
+      <div class="preview__bar">
+        <span class="dims">قياس التصدير <bdi id="dims">1080×1350</bdi> بكسل</span>
+        <div class="preview__actions">
+          <button type="button" id="download" class="btn btn--primary">تنزيل PNG</button>
+          <button type="button" id="copyLink" class="btn">نسخ الرابط</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel" aria-label="إعدادات البطاقة">
+      <fieldset class="field">
+        <legend class="field__label">القالب</legend>
+        <div class="chips" id="templates"></div>
+        <p class="hint">كل قالب يأتي بتنسيق ثابت وصناديق جاهزة؛ اضغط على أي صندوق في البطاقة لتكتب داخله، واسحبه من المقبض لتحريكه.</p>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="field__label">اللون</legend>
+        <div class="swatches" id="themes"></div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="field__label">المقاس</legend>
+        <div class="chips" id="sizes"></div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="field__label">الخلفية والزخرفة</legend>
+        <div class="toggles">
+          <label class="toggle"><input type="checkbox" id="pattern" checked> نقشة الخلفية</label>
+          <label class="toggle"><input type="checkbox" id="motif" checked> زخرفة القالب</label>
+        </div>
+        <div class="row">
+          <label class="btn btn--ghost btn--sm file">
+            صورة خلفية
+            <input type="file" id="photo" accept="image/*" hidden>
+          </label>
+          <button type="button" id="photoClear" class="btn btn--ghost btn--sm" hidden>إزالة الصورة</button>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <button type="button" id="addBox" class="btn btn--block">+ إضافة صندوق نص</button>
+        <button type="button" id="reset" class="btn btn--ghost btn--block">إعادة القالب كما كان</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p>البطاقة تُرسم بالشيفرة على <code>canvas</code>، فما تراه في المعاينة هو نفسه ما يُنزَّل.</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/templates.js"></script>
+  <script src="assets/js/card.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
