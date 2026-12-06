@@ -19,6 +19,7 @@ const REF_RATIO = 0.8;
  * accent لون الزخرفة والتمييز، glow هالة خلفية.
  */
 const THEMES = {
+  blush:   { id: 'blush',   label: 'وردي فاتح', bg1: '#fdf8f4', bg2: '#f6ece4', ink: '#6d5248', soft: '#9c8679', accent: '#b26a73', glow: '#ffffff' },
   sage:    { id: 'sage',    label: 'زيتي',    bg1: '#f1f4ef', bg2: '#e3e9e2', ink: '#2f4a44', soft: '#7d8c85', accent: '#b89548', glow: '#ffffff' },
   ivory:   { id: 'ivory',   label: 'عاجي',    bg1: '#ffffff', bg2: '#f1efea', ink: '#23211d', soft: '#6f6a61', accent: '#b08b3f', glow: '#ffffff' },
   emerald: { id: 'emerald', label: 'زمرّدي',  bg1: '#07271f', bg2: '#03120e', ink: '#f7f3e8', soft: '#bfd8cd', accent: '#d9b06a', glow: '#1f6b52' },
@@ -71,39 +72,65 @@ function classicFields(o) {
  * background: اسم رسّام الخلفية | motif: اسم الزخرفة | frame: إطار ذهبي
  */
 const TEMPLATES = {
-  nikah: {
-    id: 'nikah', label: 'عقد قران', eyebrow: 'تهنئة بعقد القران', title: 'تهنئة',
-    background: 'ivoryArc', motif: 'none', frame: false, theme: 'ivory',
-    photoMode: 'top',
+  /* ───── قوالب جاهزة بخلفيات مصمّمة؛ تُعرض كما هي ويُكتب في فراغاتها ───── */
+
+  bishtNikah: {
+    id: 'bishtNikah', label: 'عقد قران — بشت', eyebrow: 'تهنئة بعقد القران', title: 'تهنئة',
+    image: 'assets/templates/nikah-bisht.jpg', absolute: true, size: 'story',
+    background: 'plain', motif: 'none', frame: false, theme: 'ivory', photoMode: 'full',
     messages: ['بارك الله لهما وبارك عليهما وجمع بينهما في خير'],
     fields: [
-      field({ id: 'brand', text: 'اسم الجهة', y: 9, size: 0.034, font: 'ruqaa', weight: '700', color: 'accent', w: 50, line: 1.4 }),
-      field({ id: 'title', text: 'تهنئة', y: 21, size: 0.115, font: 'ruqaa', weight: '700', color: 'accent', line: 1.2, shadow: true }),
-      field({ id: 'blessing', text: 'بارك الله لهما وبارك عليهما وجمع بينهما في خير', y: 34, size: 0.032, font: 'naskh', color: 'accent', w: 72, line: 1.6 }),
-      field({ id: 'sender', text: 'يتقدّم «اسم الجهة»\nبأصدق التهاني والتبريكات', y: 41, size: 0.036, weight: '500', w: 72 }),
-      field({ id: 'relation', text: 'لابن العم', y: 53, size: 0.038, weight: '700', line: 1.5 }),
-      field({ id: 'name', text: '', placeholder: 'اسم المُهنَّأ', y: 58, size: 0.055, font: 'kufi', weight: '700', color: 'accent', line: 1.35 }),
-      field({ id: 'occasion', text: 'بمناسبة عقد قرانه\nنسأل الله له التوفيق والسداد.', y: 66.5, size: 0.036, weight: '500', w: 72 }),
-      field({ id: 'footer', text: 'WWW.EXAMPLE.SA', y: 88, size: 0.022, color: 'soft', line: 1.4 }),
+      field({ id: 'title', text: 'تهنئة', y: 26, size: 0.088, font: 'ruqaa', weight: '700', color: 'accent', line: 1.2 }),
+      field({ id: 'blessing', text: 'بارك الله لهما وبارك عليهما وجمع بينهما في خير', y: 34, size: 0.03, font: 'naskh', color: 'accent', w: 74, line: 1.6 }),
+      field({ id: 'sender', text: 'يتقدّم «اسم الجهة»\nبأصدق التهاني والتبريكات', y: 45, size: 0.034, weight: '500', w: 76, line: 1.7 }),
+      field({ id: 'relation', text: 'لابن العم', y: 56.5, size: 0.036, weight: '700', line: 1.5 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المُهنَّأ', y: 61.5, size: 0.05, font: 'kufi', weight: '700', color: 'accent', line: 1.35 }),
+      field({ id: 'occasion', text: 'بمناسبة عقد قرانه\nنسأل الله له التوفيق والسداد.', y: 69.5, size: 0.034, weight: '500', w: 76, line: 1.7 }),
     ],
   },
-  newbornCard: {
-    id: 'newbornCard', label: 'قدوم مولود', eyebrow: 'تهنئة بقدوم مولود', title: 'تهنئة',
-    background: 'sageBunting', motif: 'none', frame: false, theme: 'sage',
-    photoMode: 'top',
+
+  newbornGreen: {
+    id: 'newbornGreen', label: 'قدوم مولود — أخضر', eyebrow: 'تهنئة بقدوم مولود', title: 'تهنئة',
+    image: 'assets/templates/newborn-green.jpg', absolute: true, size: 'story',
+    background: 'plain', motif: 'none', frame: false, theme: 'sage', photoMode: 'full',
     messages: ['سائلين المولى عز وجل أن يجعله من مواليد السعادة، وأن يُقِرّ به عين والديه'],
     fields: [
-      field({ id: 'brand', text: 'اسم الجهة', x: 72, y: 8, w: 36, size: 0.03, font: 'ruqaa', weight: '700', color: 'accent', line: 1.4 }),
-      field({ id: 'title', text: 'تهنئة', y: 19, size: 0.1, font: 'ruqaa', weight: '700', color: 'accent', line: 1.2, shadow: true }),
-      field({ id: 'sender', text: 'يتقدّم «اسم الجهة» بتهنئة', y: 30, size: 0.034, weight: '500', w: 76 }),
-      field({ id: 'father', text: '', placeholder: 'اسم الوالد', y: 36.5, size: 0.04, weight: '700', w: 80, line: 1.6 }),
-      field({ id: 'occasion', text: 'بمناسبة قدوم مولوده', y: 43, size: 0.034, weight: '500', w: 76 }),
-      field({ id: 'name', text: '', placeholder: 'اسم المولود', y: 50, size: 0.042, font: 'kufi', weight: '700', color: '#f3f1e9', w: 62, line: 1.6,
-             bg: '#2f4a44', pad: 0.035, radius: 0.045 }),
-      field({ id: 'wish', text: 'سائلين المولى عز وجل أن يجعله من مواليد السعادة،\nوأن يُقِرّ به عين والديه', y: 60, size: 0.032, w: 74, line: 1.8 }),
-      field({ id: 'footer', text: 'WWW.EXAMPLE.SA', y: 95, size: 0.02, color: 'soft', line: 1.4 }),
+      field({ id: 'sender', text: 'يتقدّم «اسم الجهة» بتهنئة', y: 29, size: 0.034, weight: '500', w: 78 }),
+      field({ id: 'father', text: '', placeholder: 'اسم الوالد', y: 35, size: 0.038, weight: '700', w: 82, line: 1.6 }),
+      field({ id: 'occasion', text: 'بمناسبة قدوم مولوده', y: 41, size: 0.034, weight: '500', w: 78 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المولود', y: 51, size: 0.034, font: 'kufi', weight: '700', color: '#f3f1e9', w: 54, line: 1.6 }),
+      field({ id: 'wish', text: 'سائلين المولى عز وجل أن يجعله من مواليد السعادة،\nوأن يُقِرّ به عين والديه', y: 61, size: 0.03, w: 76, line: 1.8 }),
     ],
   },
+
+  newbornRose: {
+    id: 'newbornRose', label: 'قدوم مولود — وردي', eyebrow: 'تهنئة بقدوم مولود', title: 'تهنئة',
+    image: 'assets/templates/newborn-rose.jpg', absolute: true, size: 'story',
+    background: 'plain', motif: 'none', frame: false, theme: 'blush', photoMode: 'full',
+    messages: ['سائلين المولى عز وجل أن يجعلها من مواليد السعادة، وأن يُقِرّ بها عين والديها'],
+    fields: [
+      field({ id: 'title', text: 'تهنئة', y: 20, size: 0.082, font: 'ruqaa', weight: '700', color: 'accent', line: 1.2 }),
+      field({ id: 'sender', text: 'يتقدّم «اسم الجهة» بتهنئة', y: 30, size: 0.034, weight: '500', w: 78 }),
+      field({ id: 'father', text: '', placeholder: 'اسم الوالد', y: 36, size: 0.038, weight: '700', w: 82, line: 1.6 }),
+      field({ id: 'occasion', text: 'بمناسبة قدوم مولودته', y: 42, size: 0.034, weight: '500', w: 78 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المولودة', y: 49, size: 0.044, font: 'kufi', weight: '700', color: 'accent', w: 70, line: 1.5 }),
+      field({ id: 'wish', text: 'سائلين المولى عز وجل أن يجعلها من مواليد السعادة،\nوأن يُقِرّ بها عين والديها', y: 58, size: 0.03, w: 76, line: 1.8 }),
+    ],
+  },
+
+  doctorate: {
+    id: 'doctorate', label: 'تخرّج ودكتوراه', eyebrow: 'تهنئة بالتخرّج', title: 'تهنئة',
+    image: 'assets/templates/graduation-thesis.jpg', absolute: true, size: 'story',
+    background: 'plain', motif: 'none', frame: false, theme: 'sage', photoMode: 'full',
+    messages: ['سائلين المولى عز وجل أن يوفقه ويسدد خطاه'],
+    fields: [
+      field({ id: 'sender', text: 'يتقدّم «اسم الجهة»\nبأصدق التهاني والتبريكات', y: 37.5, size: 0.032, weight: '500', w: 78, line: 1.7 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المُهنَّأ', y: 50.5, size: 0.034, font: 'kufi', weight: '700', color: '#f3f1e9', w: 60, line: 1.6 }),
+      field({ id: 'occasion', text: 'بمناسبة حصوله على درجة الدكتوراه', y: 60, size: 0.034, weight: '700', w: 80 }),
+      field({ id: 'wish', text: 'سائلين المولى عز وجل أن يوفقه ويسدد خطاه', y: 67, size: 0.03, w: 76, line: 1.8 }),
+    ],
+  },
+
   eidFitr: {
     id: 'eidFitr', label: 'عيد الفطر', eyebrow: 'تهنئة بعيد الفطر المبارك', title: 'عيدكم مبارك',
     motif: 'crescent', theme: 'emerald',
@@ -242,12 +269,12 @@ for (const t of Object.values(TEMPLATES)) {
 
 /** ترتيب ظهور القوالب في الواجهة. */
 const TEMPLATE_ORDER = [
-  'nikah', 'newbornCard', 'wedding', 'engagement', 'eidFitr', 'eidAdha', 'ramadan', 'graduation',
+  'bishtNikah', 'newbornGreen', 'newbornRose', 'doctorate', 'wedding', 'engagement', 'eidFitr', 'eidAdha', 'ramadan', 'graduation',
   'success', 'newborn', 'birthday', 'national', 'recovery', 'newhome', 'thanks', 'umrah',
 ];
 
 /** القوالب المضافة من المستخدم (نماذجه الخاصة) مقابل القوالب الجاهزة. */
-const MY_TEMPLATE_IDS = ['nikah', 'newbornCard'];
+const MY_TEMPLATE_IDS = ['bishtNikah', 'newbornGreen', 'newbornRose', 'doctorate'];
 const READY_TEMPLATE_IDS = TEMPLATE_ORDER.filter((id) => !MY_TEMPLATE_IDS.includes(id));
 
 /** يضيف قالبًا محفوظًا من المستخدم إلى القوالب المتاحة. */

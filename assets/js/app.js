@@ -59,11 +59,11 @@
   const MINE_KEY = 'tahniah:mytemplates';
 
   const state = {
-    template: 'nikah',
-    theme: TEMPLATES.nikah.theme,
+    template: 'bishtNikah',
+    theme: TEMPLATES.bishtNikah.theme,
     themeTouched: false,
     size: 'portrait',
-    fields: cloneFields('nikah'),
+    fields: cloneFields('bishtNikah'),
     pattern: true,
     motif: true,
     photo: null,
@@ -183,7 +183,7 @@
     state.template = payload.t;
     state.theme = THEMES[payload.c] ? payload.c : TEMPLATES[payload.t].theme;
     state.themeTouched = state.theme !== TEMPLATES[payload.t].theme;
-    state.size = SIZES[payload.s] ? payload.s : 'portrait';
+    state.size = TEMPLATES[payload.t].size || (SIZES[payload.s] ? payload.s : 'portrait');
     state.pattern = payload.p !== 0;
     state.motif = payload.m !== 0;
     state.fields = applyDiffs(payload.t, { f: payload.f, r: payload.r });
@@ -300,8 +300,17 @@
   }
 
   function syncControls() {
+    const tpl = TEMPLATES[state.template];
+    const locked = !!tpl.size;
+    const hasImage = !!tpl.image;            // القوالب ذات الخلفية الجاهزة لا نقشة لها
+    el.pattern.disabled = hasImage;
+    el.motif.disabled = hasImage;
     for (const b of el.themes.children) b.setAttribute('aria-pressed', String(b.dataset.id === state.theme));
-    for (const b of el.sizes.children) b.setAttribute('aria-pressed', String(b.dataset.id === state.size));
+    for (const b of el.sizes.children) {
+      b.setAttribute('aria-pressed', String(b.dataset.id === state.size));
+      b.disabled = locked;
+    }
+    el.sizes.title = locked ? 'هذا القالب بخلفية جاهزة، ومقاسه ثابت' : '';
     el.pattern.checked = state.pattern;
     el.motif.checked = state.motif;
     el.photoClear.hidden = !state.photo;
@@ -314,6 +323,7 @@
     if (fresh) forgetTemplate(id);
     state.fields = applyDiffs(id, fresh ? null : (readStore().edits || {})[id]);
     if (!state.themeTouched) state.theme = TEMPLATES[id].theme;
+    if (TEMPLATES[id].size) state.size = TEMPLATES[id].size;   // خلفية جاهزة بمقاس ثابت
     selectedId = null;
     editingId = null;
   }
@@ -414,9 +424,14 @@
   }
 
   /** يضع كل صندوق فوق موضعه على اللوحة بنفس إحداثيات الرسم. */
+  function geo() {
+    const { w: W, h: H } = dims();
+    return CardRenderer.geometry(W, H, TEMPLATES[state.template].absolute);
+  }
+
   function placeBoxes() {
     const { w: W, h: H } = dims();
-    const g = CardRenderer.geometry(W, H);
+    const g = geo();
     const k = scale();
     el.overlay.style.width = `${W * k}px`;
     el.overlay.style.height = `${H * k}px`;
@@ -454,7 +469,7 @@
     e.preventDefault();
     select(f.id);
     const { w: W, h: H } = dims();
-    const g = CardRenderer.geometry(W, H);
+    const g = geo();
     const k = scale();
     const start = g.toPx(f);
     const ox = e.clientX;
@@ -749,6 +764,7 @@
   const token = new URLSearchParams(location.hash.slice(1)).get('c');
   const fromLink = !!(token && deserialize(token));
   if (!fromLink) restoreStore();
+  if (TEMPLATES[state.template].size) state.size = TEMPLATES[state.template].size;
   buildThemes();
   buildSizes();
   buildToolbarStatics();
@@ -756,6 +772,8 @@
   showView(fromLink ? 'editor' : 'start');
 
   // الخطوط العربية تصل بعد أول رسمة؛ نعيد الرسم كي تظهر بقياساتها الصحيحة.
+  CardRenderer.preload(() => { drawThumb(); if (!el.editor.hidden) scheduleDraw(); });
+
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => { drawThumb(); if (!el.editor.hidden) { scheduleDraw(); placeBoxes(); } });
   }

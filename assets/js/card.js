@@ -97,7 +97,14 @@ const CardRenderer = (() => {
    * مواضع الصناديق مكتوبة بنسب مئوية على ارتفاع مرجعي (قالب رأسي ٤:٥)،
    * فتبقى المسافات بين الأسطر ثابتة بصريًا عند تغيير المقاس.
    */
-  function geometry(W, H) {
+  function geometry(W, H, absolute) {
+    if (absolute) {                       // قوالب الصور: y نسبة مباشرة من الارتفاع
+      return {
+        refH: H,
+        toPx: (f) => ({ x: (f.x / 100) * W, y: (f.y / 100) * H }),
+        fromPx: (px, py) => ({ x: (px / W) * 100, y: (py / H) * 100 }),
+      };
+    }
     const refH = W / REF_RATIO;
     return {
       refH,
@@ -139,11 +146,11 @@ const CardRenderer = (() => {
   }
 
   /** bgOnly: يرسم المستطيل الخلفي فقط (أثناء تحرير الصندوق في الواجهة). */
-  function drawField(ctx, W, H, theme, f, bgOnly) {
-    if (f.type === 'ornament') return bgOnly ? undefined : drawOrnament(ctx, W, H, theme, f);
+  function drawField(ctx, W, H, theme, f, bgOnly, geo) {
+    const g = geo || geometry(W, H);
+    if (f.type === 'ornament') return bgOnly ? undefined : drawOrnament(ctx, W, H, theme, f, g);
     if (!String(f.text || '').trim()) return;
 
-    const g = geometry(W, H);
     const at = g.toPx(f);
     const mm = measureField(ctx, f, W);
 
@@ -176,8 +183,8 @@ const CardRenderer = (() => {
   }
 
   /** فاصل زخرفي: خطّان ونجمة ثمانية. */
-  function drawOrnament(ctx, W, H, theme, f) {
-    const g = geometry(W, H);
+  function drawOrnament(ctx, W, H, theme, f, geo) {
+    const g = geo || geometry(W, H);
     const at = g.toPx(f);
     const width = (f.w / 100) * W;
     const y = at.y;
@@ -204,6 +211,14 @@ const CardRenderer = (() => {
    * (الأقواس والرسوم) كي لا يمحوها تدرّج الصورة.
    */
   const BACKGROUNDS = {
+    /** لون واحد؛ تستعمله القوالب التي خلفيتها صورة جاهزة. */
+    plain: {
+      base(ctx, W, H, t) {
+        ctx.fillStyle = t.bg1;
+        ctx.fillRect(0, 0, W, H);
+      },
+    },
+
     gradient: {
       base(ctx, W, H, t) {
         const g = ctx.createLinearGradient(0, 0, W * 0.3, H);
@@ -219,210 +234,7 @@ const CardRenderer = (() => {
       },
     },
 
-    /** عاجي بستارة ناعمة أعلى وقوس ذهبي أسفل (قالب عقد القران). */
-    ivoryArc: {
-      base(ctx, W, H, t) {
-        ctx.fillStyle = t.bg1;
-        ctx.fillRect(0, 0, W, H);
-
-        const drape = ctx.createLinearGradient(0, 0, 0, H * 0.42);
-        drape.addColorStop(0, alpha('#cfcbc3', 0.9));
-        drape.addColorStop(1, alpha('#cfcbc3', 0));
-        ctx.fillStyle = drape;
-        ctx.fillRect(0, 0, W, H * 0.42);
-
-        ctx.save();                                   // طيّات قماش خفيفة
-        ctx.globalAlpha = 0.25;
-        ctx.strokeStyle = '#ffffff';
-        for (let i = 0; i < 9; i++) {
-          const x = W * (0.05 + i * 0.11);
-          ctx.lineWidth = W * (0.004 + (i % 3) * 0.004);
-          ctx.beginPath();
-          ctx.moveTo(x, -H * 0.02);
-          ctx.quadraticCurveTo(x + W * 0.03, H * 0.16, x - W * 0.02, H * 0.36);
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        const fade = ctx.createLinearGradient(0, H * 0.14, 0, H * 0.4);
-        fade.addColorStop(0, alpha(t.bg1, 0));
-        fade.addColorStop(1, t.bg1);
-        ctx.fillStyle = fade;
-        ctx.fillRect(0, H * 0.14, W, H * 0.27);
-      },
-      front(ctx, W, H, t) {
-        ctx.save();                                   // القوس الذهبي السفلي
-        ctx.beginPath();
-        ctx.ellipse(W * 0.5, H * 1.12, W * 0.95, H * 0.22, 0, Math.PI, Math.PI * 2);
-        ctx.closePath();
-        const gold = ctx.createLinearGradient(0, H * 0.9, W, H);
-        gold.addColorStop(0, '#caa75f');
-        gold.addColorStop(0.5, '#e9d7a4');
-        gold.addColorStop(1, '#b08b3f');
-        ctx.fillStyle = gold;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(W * 0.5, H * 1.145, W * 0.95, H * 0.22, 0, Math.PI, Math.PI * 2);
-        ctx.closePath();
-        ctx.fillStyle = t.bg1;
-        ctx.fill();
-        ctx.restore();
-      },
-    },
-
-    /** زيتي فاتح مع شرائط مثلثة وسرير مولود (قالب قدوم المولود). */
-    sageBunting: {
-      base(ctx, W, H, t) {
-        const g = ctx.createLinearGradient(0, 0, W * 0.2, H);
-        g.addColorStop(0, '#f4f6f2');
-        g.addColorStop(0.55, t.bg1);
-        g.addColorStop(1, t.bg2);
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, W, H);
-      },
-      front(ctx, W, H, t) {
-        ctx.save();                                   // كتلة ناعمة أسفل اليسار
-        ctx.globalAlpha = 0.75;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(W * 0.22, H * 0.9, W * 0.55, H * 0.14, -0.08, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        buntingLine(ctx, W, H, [0, H * 0.035], [W * 0.46, H * 0.085], t);
-        buntingLine(ctx, W, H, [W * 0.08, H * 0.015], [W * 0.5, H * 0.045], t, 0.6);
-        crib(ctx, W, H, t);
-        foliage(ctx, W * 0.72, H * 0.9, W * 0.085, t);
-        foliage(ctx, W * 0.19, H * 0.92, W * 0.06, t);
-        babyBalloons(ctx, W * 0.84, H * 0.8, W * 0.042, t);
-      },
-    },
   };
-
-  function buntingLine(ctx, W, H, from, to, t, fade = 1) {
-    const colors = ['#ffffff', '#d7e0d6', '#efe6cf', '#c9d6c8'];
-    ctx.save();
-    ctx.globalAlpha = 0.9 * fade;
-    ctx.strokeStyle = alpha(t.soft, 0.7);
-    ctx.lineWidth = Math.max(1, W * 0.002);
-    const sag = H * 0.025;
-    ctx.beginPath();
-    ctx.moveTo(from[0], from[1]);
-    ctx.quadraticCurveTo((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + sag, to[0], to[1]);
-    ctx.stroke();
-    const n = 6;
-    for (let i = 0; i <= n; i++) {
-      const p = i / n;
-      const x = (1 - p) ** 2 * from[0] + 2 * (1 - p) * p * ((from[0] + to[0]) / 2) + p ** 2 * to[0];
-      const y = (1 - p) ** 2 * from[1] + 2 * (1 - p) * p * ((from[1] + to[1]) / 2 + sag) + p ** 2 * to[1];
-      const s = W * 0.028;
-      ctx.fillStyle = colors[i % colors.length];
-      ctx.beginPath();
-      ctx.moveTo(x - s / 2, y);
-      ctx.lineTo(x + s / 2, y);
-      ctx.lineTo(x, y + s * 1.2);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function crib(ctx, W, H, t) {
-    const cx = W * 0.5;
-    const base = H * 0.925;
-    const s = W * 0.16;
-    const ink = '#33504a';
-    ctx.save();
-    ctx.strokeStyle = ink;
-    ctx.fillStyle = ink;
-    ctx.lineWidth = Math.max(2, W * 0.004);
-    ctx.lineCap = 'round';
-
-    ctx.beginPath();                                 // الأرجل المتقاطعة
-    ctx.moveTo(cx - s * 0.6, base);
-    ctx.lineTo(cx - s * 0.15, base - s * 0.55);
-    ctx.moveTo(cx - s * 0.15, base);
-    ctx.lineTo(cx - s * 0.6, base - s * 0.55);
-    ctx.moveTo(cx + s * 0.6, base);
-    ctx.lineTo(cx + s * 0.15, base - s * 0.55);
-    ctx.moveTo(cx + s * 0.15, base);
-    ctx.lineTo(cx + s * 0.6, base - s * 0.55);
-    ctx.stroke();
-
-    const topY = base - s * 0.95;                    // جسم السرير
-    ctx.beginPath();
-    ctx.moveTo(cx - s, topY);
-    ctx.quadraticCurveTo(cx, topY + s * 0.95, cx + s, topY);
-    ctx.lineTo(cx + s, topY - s * 0.04);
-    ctx.lineTo(cx - s, topY - s * 0.04);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = '#f4f6f2';                     // قضبان
-    ctx.lineWidth = Math.max(1, W * 0.0022);
-    for (let i = 1; i < 9; i++) {
-      const x = cx - s + (i * s * 2) / 9;
-      const depth = Math.cos(((x - cx) / s) * 1.1) * s * 0.42;
-      ctx.beginPath();
-      ctx.moveTo(x, topY + s * 0.04);
-      ctx.lineTo(x, topY + depth);
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = ink;                           // غطاء السرير
-    ctx.lineWidth = Math.max(2, W * 0.0035);
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.moveTo(cx - s * 0.98, topY - s * 0.02);
-      ctx.quadraticCurveTo(cx - s * (0.9 - i * 0.26), topY - s * (0.62 + i * 0.05), cx - s * (0.1 - i * 0.22), topY - s * 0.02);
-      ctx.stroke();
-    }
-    ctx.beginPath();                                 // قائم صغير
-    ctx.moveTo(cx + s * 0.1, topY - s * 0.02);
-    ctx.lineTo(cx + s * 0.1, topY - s * 0.72);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function foliage(ctx, x, y, s, t) {
-    ctx.save();
-    ctx.strokeStyle = alpha(t.ink, 0.55);
-    ctx.lineWidth = Math.max(1, s * 0.03);
-    for (let i = 0; i < 5; i++) {
-      const a = -Math.PI / 2 + (i - 2) * 0.28;
-      const ex = x + Math.cos(a) * s;
-      const ey = y + Math.sin(a) * s;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + Math.cos(a) * s * 0.4, y + Math.sin(a) * s * 0.75, ex, ey);
-      ctx.stroke();
-      ctx.fillStyle = alpha(t.ink, 0.35);
-      ctx.beginPath();
-      ctx.ellipse(ex, ey, s * 0.07, s * 0.12, a, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function babyBalloons(ctx, x, y, r, t) {
-    const colors = ['#9fb6ad', '#e3dcc2', '#d9c86a'];
-    ctx.save();
-    colors.forEach((c, i) => {
-      const bx = x + (i - 1) * r * 1.5;
-      const by = y + (i === 1 ? -r * 0.9 : 0);
-      ctx.fillStyle = c;
-      ctx.beginPath();
-      ctx.ellipse(bx, by, r, r * 1.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = alpha(t.ink, 0.45);
-      ctx.lineWidth = Math.max(1, r * 0.05);
-      ctx.beginPath();
-      ctx.moveTo(bx, by + r * 1.2);
-      ctx.quadraticCurveTo(bx + r * 0.4, by + r * 2.4, x, y + r * 3.4);
-      ctx.stroke();
-    });
-    ctx.restore();
-  }
 
   /** نقشة نجوم ثمانية خفيفة تعطي ملمس الورق المزخرف. */
   function paintPattern(ctx, W, H, t, seed) {
@@ -464,6 +276,27 @@ const CardRenderer = (() => {
       ctx.restore();
     }
     ctx.restore();
+  }
+
+  /* ───────────────── صور القوالب الجاهزة ───────────────── */
+
+  const assets = {};
+
+  /** يحمّل صور القوالب مرّة واحدة؛ onReady تُستدعى بعد كل صورة تصل. */
+  function preload(onReady) {
+    for (const tpl of Object.values(TEMPLATES)) {
+      if (!tpl.image || assets[tpl.image]) continue;
+      const img = new Image();
+      assets[tpl.image] = img;
+      img.addEventListener('load', () => onReady && onReady());
+      img.addEventListener('error', () => { assets[tpl.image] = null; });
+      img.src = tpl.image;
+    }
+  }
+
+  function templateImage(src) {
+    const img = src ? assets[src] : null;
+    return img && img.complete && img.naturalWidth ? img : null;
   }
 
   /* ───────────────── صورة الخلفية ───────────────── */
@@ -799,7 +632,7 @@ const CardRenderer = (() => {
    * @param {object} [opts] skipField: معرّف صندوق قيد التحرير فلا يُرسم مرتين
    */
   function render(canvas, state, opts = {}) {
-    const tpl = TEMPLATES[state.template] || TEMPLATES.nikah;
+    const tpl = TEMPLATES[state.template] || TEMPLATES.bishtNikah;
     const theme = THEMES[state.theme] || THEMES[tpl.theme];
     const size = SIZES[state.size] || SIZES.portrait;
     const W = size.w;
@@ -815,6 +648,8 @@ const CardRenderer = (() => {
     const seed = hash(`${tpl.id}|${theme.id}|${size.id}`);
     const bg = BACKGROUNDS[tpl.background] || BACKGROUNDS.gradient;
     bg.base(ctx, W, H, theme, seed);
+    const asset = templateImage(tpl.image);
+    if (asset) ctx.drawImage(asset, 0, 0, W, H);
     if (state.photo) paintPhoto(ctx, W, H, theme, state.photo, tpl.photoMode, state.photoOpacity ?? 1);
     if (bg.front) bg.front(ctx, W, H, theme, seed);
     if (state.pattern && tpl.background === 'gradient') paintPattern(ctx, W, H, theme, seed);
@@ -824,12 +659,13 @@ const CardRenderer = (() => {
     if (state.motif) (MOTIFS[tpl.motif] || MOTIFS.none)(ctx, W, H, theme, seed, band);
     if (tpl.frame) paintFrame(ctx, W, H, theme);
 
-    for (const f of state.fields) drawField(ctx, W, H, theme, f, f.id === opts.skipField);
+    const geo = geometry(W, H, tpl.absolute);
+    for (const f of state.fields) drawField(ctx, W, H, theme, f, f.id === opts.skipField, geo);
     return { width: W, height: H };
   }
 
   return {
-    render, geometry, measureField, fontString, fontStack, resolveColor,
+    render, geometry, measureField, fontString, fontStack, resolveColor, preload,
     MOTIF_RESERVE, helpers: { alpha, luminance, rng, hash, wrapText },
   };
 })();
