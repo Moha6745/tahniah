@@ -22,6 +22,7 @@
     addBox: $('#addBox'),
     reset: $('#reset'),
     download: $('#download'),
+    copyImage: $('#copyImage'),
     copyLink: $('#copyLink'),
     toast: $('#toast'),
     dims: $('#dims'),
@@ -526,6 +527,28 @@
     } else done(el.canvas.toDataURL('image/png'));
   }
 
+  /** نسخ البطاقة صورةً إلى الحافظة؛ أسهل للصق في المحادثات. */
+  function copyImage() {
+    const was = editingId;
+    editingId = null;
+    draw();
+    if (!el.canvas.toBlob || !navigator.clipboard || !window.ClipboardItem) {
+      editingId = was;
+      toast('متصفّحك لا يدعم نسخ الصور، استخدم زر التنزيل');
+      return;
+    }
+    el.canvas.toBlob(async (blob) => {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        toast('تم نسخ الصورة');
+      } catch {
+        toast('تعذّر النسخ، استخدم زر التنزيل');
+      }
+      editingId = was;
+      scheduleDraw();
+    }, 'image/png');
+  }
+
   async function copyLink() {
     const url = shareURL();
     try {
@@ -561,6 +584,7 @@
     el.addBox.addEventListener('click', addBox);
     el.reset.addEventListener('click', () => selectTemplate(state.template, true));
     el.download.addEventListener('click', downloadPNG);
+    el.copyImage.addEventListener('click', copyImage);
     el.copyLink.addEventListener('click', copyLink);
     el.photo.addEventListener('change', () => loadPhoto(el.photo.files[0]));
     el.photoClear.addEventListener('click', () => {
