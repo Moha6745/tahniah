@@ -63,6 +63,19 @@ python3 -m http.server 8000
 
 **الربط بالمستودع (ينشر تلقائيًا مع كل دفعة):** من لوحة Cloudflare ← Workers & Pages ← Create ← Pages ← Connect to Git ← اختر `Moha6745/tahniah` بالإعدادات أعلاه.
 
+### النشر التلقائي عبر GitHub Actions
+
+سير العمل `.github/workflows/deploy.yml` ينشر الموقع عند كل دفعة إلى `claude/jolly-tesla-gizrxx`
+(ويمكن تشغيله يدويًا من تبويب Actions). لتشغيله أضف سرّين في
+**Settings ← Secrets and variables ← Actions ← New repository secret**:
+
+| السرّ | القيمة |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | رمز بصلاحية **Cloudflare Pages — Edit** من My Profile ← API Tokens |
+| `CLOUDFLARE_ACCOUNT_ID` | معرّف الحساب الظاهر في لوحة Cloudflare |
+
+قبل إضافتهما يمرّ سير العمل بنجاح لكن يتخطّى خطوة النشر وينبّه بذلك، فلا تظهر أخطاء حمراء.
+
 **نشر مباشر من الطرفية** (يحتاج `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID` في البيئة):
 
 ```bash
