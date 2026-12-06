@@ -199,91 +199,103 @@ const CardRenderer = (() => {
 
   /* ───────────────── الخلفيات ───────────────── */
 
+  /**
+   * كل خلفية طبقتان: base تحت صورة المستخدم، وfront فوقها
+   * (الأقواس والرسوم) كي لا يمحوها تدرّج الصورة.
+   */
   const BACKGROUNDS = {
-    gradient(ctx, W, H, t) {
-      const g = ctx.createLinearGradient(0, 0, W * 0.3, H);
-      g.addColorStop(0, t.bg1);
-      g.addColorStop(1, t.bg2);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
-      const glow = ctx.createRadialGradient(W * 0.5, H * 0.3, 0, W * 0.5, H * 0.3, W * 0.85);
-      glow.addColorStop(0, alpha(t.glow, 0.35));
-      glow.addColorStop(1, alpha(t.glow, 0));
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, H);
+    gradient: {
+      base(ctx, W, H, t) {
+        const g = ctx.createLinearGradient(0, 0, W * 0.3, H);
+        g.addColorStop(0, t.bg1);
+        g.addColorStop(1, t.bg2);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        const glow = ctx.createRadialGradient(W * 0.5, H * 0.3, 0, W * 0.5, H * 0.3, W * 0.85);
+        glow.addColorStop(0, alpha(t.glow, 0.35));
+        glow.addColorStop(1, alpha(t.glow, 0));
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+      },
     },
 
     /** عاجي بستارة ناعمة أعلى وقوس ذهبي أسفل (قالب عقد القران). */
-    ivoryArc(ctx, W, H, t) {
-      ctx.fillStyle = t.bg1;
-      ctx.fillRect(0, 0, W, H);
+    ivoryArc: {
+      base(ctx, W, H, t) {
+        ctx.fillStyle = t.bg1;
+        ctx.fillRect(0, 0, W, H);
 
-      const drape = ctx.createLinearGradient(0, 0, 0, H * 0.42);
-      drape.addColorStop(0, alpha('#cfcbc3', 0.9));
-      drape.addColorStop(1, alpha('#cfcbc3', 0));
-      ctx.fillStyle = drape;
-      ctx.fillRect(0, 0, W, H * 0.42);
+        const drape = ctx.createLinearGradient(0, 0, 0, H * 0.42);
+        drape.addColorStop(0, alpha('#cfcbc3', 0.9));
+        drape.addColorStop(1, alpha('#cfcbc3', 0));
+        ctx.fillStyle = drape;
+        ctx.fillRect(0, 0, W, H * 0.42);
 
-      ctx.save();                                   // طيّات قماش خفيفة
-      ctx.globalAlpha = 0.25;
-      ctx.strokeStyle = '#ffffff';
-      for (let i = 0; i < 9; i++) {
-        const x = W * (0.05 + i * 0.11);
-        ctx.lineWidth = W * (0.004 + (i % 3) * 0.004);
+        ctx.save();                                   // طيّات قماش خفيفة
+        ctx.globalAlpha = 0.25;
+        ctx.strokeStyle = '#ffffff';
+        for (let i = 0; i < 9; i++) {
+          const x = W * (0.05 + i * 0.11);
+          ctx.lineWidth = W * (0.004 + (i % 3) * 0.004);
+          ctx.beginPath();
+          ctx.moveTo(x, -H * 0.02);
+          ctx.quadraticCurveTo(x + W * 0.03, H * 0.16, x - W * 0.02, H * 0.36);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const fade = ctx.createLinearGradient(0, H * 0.14, 0, H * 0.4);
+        fade.addColorStop(0, alpha(t.bg1, 0));
+        fade.addColorStop(1, t.bg1);
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, H * 0.14, W, H * 0.27);
+      },
+      front(ctx, W, H, t) {
+        ctx.save();                                   // القوس الذهبي السفلي
         ctx.beginPath();
-        ctx.moveTo(x, -H * 0.02);
-        ctx.quadraticCurveTo(x + W * 0.03, H * 0.16, x - W * 0.02, H * 0.36);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      const fade = ctx.createLinearGradient(0, H * 0.14, 0, H * 0.4);
-      fade.addColorStop(0, alpha(t.bg1, 0));
-      fade.addColorStop(1, t.bg1);
-      ctx.fillStyle = fade;
-      ctx.fillRect(0, H * 0.14, W, H * 0.27);
-
-      ctx.save();                                   // القوس الذهبي السفلي
-      ctx.beginPath();
-      ctx.ellipse(W * 0.5, H * 1.12, W * 0.95, H * 0.22, 0, Math.PI, Math.PI * 2);
-      ctx.closePath();
-      const gold = ctx.createLinearGradient(0, H * 0.9, W, H);
-      gold.addColorStop(0, '#caa75f');
-      gold.addColorStop(0.5, '#e9d7a4');
-      gold.addColorStop(1, '#b08b3f');
-      ctx.fillStyle = gold;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(W * 0.5, H * 1.145, W * 0.95, H * 0.22, 0, Math.PI, Math.PI * 2);
-      ctx.closePath();
-      ctx.fillStyle = t.bg1;
-      ctx.fill();
-      ctx.restore();
+        ctx.ellipse(W * 0.5, H * 1.12, W * 0.95, H * 0.22, 0, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        const gold = ctx.createLinearGradient(0, H * 0.9, W, H);
+        gold.addColorStop(0, '#caa75f');
+        gold.addColorStop(0.5, '#e9d7a4');
+        gold.addColorStop(1, '#b08b3f');
+        ctx.fillStyle = gold;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(W * 0.5, H * 1.145, W * 0.95, H * 0.22, 0, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        ctx.fillStyle = t.bg1;
+        ctx.fill();
+        ctx.restore();
+      },
     },
 
     /** زيتي فاتح مع شرائط مثلثة وسرير مولود (قالب قدوم المولود). */
-    sageBunting(ctx, W, H, t) {
-      const g = ctx.createLinearGradient(0, 0, W * 0.2, H);
-      g.addColorStop(0, '#f4f6f2');
-      g.addColorStop(0.55, t.bg1);
-      g.addColorStop(1, t.bg2);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
+    sageBunting: {
+      base(ctx, W, H, t) {
+        const g = ctx.createLinearGradient(0, 0, W * 0.2, H);
+        g.addColorStop(0, '#f4f6f2');
+        g.addColorStop(0.55, t.bg1);
+        g.addColorStop(1, t.bg2);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      },
+      front(ctx, W, H, t) {
+        ctx.save();                                   // كتلة ناعمة أسفل اليسار
+        ctx.globalAlpha = 0.75;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(W * 0.22, H * 0.9, W * 0.55, H * 0.14, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
-      ctx.save();                                   // كتلة ناعمة أسفل اليسار
-      ctx.globalAlpha = 0.75;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.ellipse(W * 0.22, H * 0.9, W * 0.55, H * 0.14, -0.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      buntingLine(ctx, W, H, [0, H * 0.035], [W * 0.46, H * 0.085], t);
-      buntingLine(ctx, W, H, [W * 0.08, H * 0.015], [W * 0.5, H * 0.045], t, 0.6);
-      crib(ctx, W, H, t);
-      foliage(ctx, W * 0.72, H * 0.9, W * 0.085, t);
-      foliage(ctx, W * 0.19, H * 0.92, W * 0.06, t);
-      babyBalloons(ctx, W * 0.84, H * 0.8, W * 0.042, t);
+        buntingLine(ctx, W, H, [0, H * 0.035], [W * 0.46, H * 0.085], t);
+        buntingLine(ctx, W, H, [W * 0.08, H * 0.015], [W * 0.5, H * 0.045], t, 0.6);
+        crib(ctx, W, H, t);
+        foliage(ctx, W * 0.72, H * 0.9, W * 0.085, t);
+        foliage(ctx, W * 0.19, H * 0.92, W * 0.06, t);
+        babyBalloons(ctx, W * 0.84, H * 0.8, W * 0.042, t);
+      },
     },
   };
 
@@ -317,7 +329,7 @@ const CardRenderer = (() => {
 
   function crib(ctx, W, H, t) {
     const cx = W * 0.5;
-    const base = H * 0.945;
+    const base = H * 0.925;
     const s = W * 0.16;
     const ink = '#33504a';
     ctx.save();
@@ -801,8 +813,10 @@ const CardRenderer = (() => {
     if ('direction' in ctx) ctx.direction = 'rtl';
 
     const seed = hash(`${tpl.id}|${theme.id}|${size.id}`);
-    (BACKGROUNDS[tpl.background] || BACKGROUNDS.gradient)(ctx, W, H, theme, seed);
+    const bg = BACKGROUNDS[tpl.background] || BACKGROUNDS.gradient;
+    bg.base(ctx, W, H, theme, seed);
     if (state.photo) paintPhoto(ctx, W, H, theme, state.photo, tpl.photoMode, state.photoOpacity ?? 1);
+    if (bg.front) bg.front(ctx, W, H, theme, seed);
     if (state.pattern && tpl.background === 'gradient') paintPattern(ctx, W, H, theme, seed);
 
     const reserve = state.motif ? (MOTIF_RESERVE[tpl.motif] || 0) : 0;
