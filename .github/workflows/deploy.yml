@@ -1,0 +1,60 @@
+# نشر الموقع على Cloudflare Pages عند كل دفعة إلى الفرع الرئيسي.
+# يحتاج سرّين في إعدادات المستودع (Settings ← Secrets and variables ← Actions):
+#   CLOUDFLARE_API_TOKEN   رمز بصلاحية Cloudflare Pages — Edit
+#   CLOUDFLARE_ACCOUNT_ID  معرّف الحساب
+# قبل إضافتهما يمرّ سير العمل بسلام دون نشر.
+
+name: نشر على Cloudflare Pages
+
+on:
+  push:
+    branches: [claude/jolly-tesla-gizrxx]
+    paths-ignore:
+      - 'README.md'
+  workflow_dispatch:
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: التحقق من وجود أسرار Cloudflare
+        id: check
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::لم تُضف أسرار Cloudflare بعد، فتُخطّى خطوة النشر."
+          fi
+
+      - name: تجهيز ملفات الموقع
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          mkdir -p dist
+          cp index.html _headers dist/
+          cp -r assets dist/
+          find dist -type f | sort
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: '20'
+
+      - name: النشر
+        if: steps.check.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 pages deploy dist --project-name=tahniah --branch=main
