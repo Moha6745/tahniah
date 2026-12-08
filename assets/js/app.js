@@ -57,7 +57,7 @@
     brand: 'اسم الجهة', title: 'العنوان', blessing: 'الدعاء', sender: 'المُرسِل',
     relation: 'صفة المُهنَّأ', name: 'الاسم', occasion: 'المناسبة', footer: 'التذييل',
     eyebrow: 'الترويسة', divider: 'الفاصل', to: 'كلمة «إلى»', message: 'نص التهنئة',
-    signoff: 'الخاتمة', father: 'اسم الوالد', wish: 'الدعاء', verse: 'البيت الشعري',
+    signoff: 'الخاتمة', father: 'اسم الوالد', wish: 'الدعاء', verse: 'البيت الشعري', lineage: 'النسب',
     announce: 'نص الإعلان', date: 'التاريخ', intro: 'المقدّمة', bride: 'اسم العروس',
     brideOf: 'نسب العروس', groom: 'اسم العريس', groomOf: 'نسب العريس', and: 'كلمة «على»',
   };
@@ -744,10 +744,13 @@
 
   /** يسجّل خطًّا في المتصفّح ويضيفه إلى قائمة الخطوط. */
   function registerUserFont(rec) {
-    const face = new FontFace(rec.family, rec.buffer, { weight: '100 900' });
+    const face = new FontFace(rec.family, rec.buffer, { weight: rec.weight || '100 900' });
     return face.load().then((loaded) => {
       document.fonts.add(loaded);
-      FONTS[rec.id] = { id: rec.id, label: rec.label, user: true, stack: `"${rec.family}", "Tajawal", sans-serif` };
+      // ملف ربطناه بخطّ معروف يكمّل عائلته، فلا يحتاج مدخلًا جديدًا في القائمة
+      if (!rec.boundTo) {
+        FONTS[rec.id] = { id: rec.id, label: rec.label, user: true, stack: `"${rec.family}", "Tajawal", sans-serif` };
+      }
       return rec.id;
     });
   }
@@ -763,12 +766,41 @@
       .catch(() => {});
   }
 
+  const slugFont = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const WEIGHTS = { thin: '100', extralight: '200', light: '300', regular: '400', book: '400', medium: '500', semibold: '600', bold: '700', extrabold: '800', black: '900' };
+
+  /**
+   * هل اسم الملف يطابق خطًّا من خطوط الجهاز (ثمانية، أوفيس…)؟
+   * عندها نسجّله باسم عائلته الحقيقي أيضًا، فتلتقطه القوالب تلقائيًا.
+   */
+  function matchDeviceFont(base) {
+    const name = slugFont(base);
+    let best = null;
+    for (const f of Object.values(FONTS)) {
+      if (!f.device) continue;
+      const probe = slugFont(f.probe);
+      if (name.startsWith(probe) && (!best || probe.length > slugFont(best.probe).length)) best = f;
+    }
+    return best;
+  }
+
+  function weightFromName(base) {
+    const tail = slugFont(base.split(/[-_ ]/).pop());
+    return WEIGHTS[tail] || '400';
+  }
+
   /** يضيف ملف خطّ من جهاز المستخدم ويطبّقه على الصندوق المحدَّد. */
   function addUserFont(file) {
     if (!file) return;
     if (!window.FontFace) { toast('متصفّحك لا يدعم إضافة الخطوط'); return; }
     const label = (file.name || 'خطّي').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 40);
     const rec = { id: `user-${Date.now().toString(36)}`, label, family: `tahniah ${label}` };
+    const known = matchDeviceFont(label);
+    if (known) {                                  // ملف خطّ معروف: نربطه باسم عائلته
+      rec.family = known.probe;
+      rec.weight = weightFromName(label);
+      rec.boundTo = known.id;
+    }
     file.arrayBuffer().then((buffer) => {
       rec.buffer = buffer;
       return registerUserFont(rec)
@@ -776,9 +808,11 @@
         .then(() => {
           buildFontSelect();
           const f = selectedField();
-          if (f && f.type === 'text') patch({ font: rec.id });
+          if (f && f.type === 'text') patch({ font: known ? known.id : rec.id });
           else scheduleDraw();
-          toast(`أُضيف الخط «${label}» على هذا الجهاز`);
+          toast(known
+            ? `جاهز: «${known.label}» صار يعمل على هذا الجهاز`
+            : `أُضيف الخط «${label}» على هذا الجهاز`);
         });
     }).catch(() => toast('تعذّر قراءة ملف الخط'));
   }
@@ -952,7 +986,7 @@
   function starterFields() {
     return [
       field({ id: 'sender', text: '', placeholder: 'نص المُرسِل', y: 30, size: 0.032, w: 78, line: 1.8 }),
-      field({ id: 'name', text: '', placeholder: 'الاسم', y: 45, size: 0.05, font: 'kufi', weight: '700', color: 'accent', line: 1.35 }),
+      field({ id: 'name', text: '', placeholder: 'الاسم', y: 45, size: 0.05, font: 'thmanyahDisplay', weight: '700', color: 'accent', line: 1.35 }),
       field({ id: 'occasion', text: '', placeholder: 'المناسبة', y: 58, size: 0.032, w: 78, line: 1.7 }),
       field({ id: 'wish', text: '', placeholder: 'الدعاء', y: 68, size: 0.03, w: 78, line: 1.8 }),
     ];

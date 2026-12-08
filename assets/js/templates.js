@@ -79,7 +79,7 @@ const TEXT_COLORS = ['ink', 'soft', 'accent', '#ffffff', '#111111', '#b08b3f', '
 /** قيم الصندوق الافتراضية؛ x وy نسبتان مئويتان (٥٠ = المنتصف). */
 const FIELD_DEFAULTS = {
   type: 'text', x: 50, y: 50, w: 74, size: 0.036,
-  font: 'modern', weight: '400', color: 'ink', align: 'center', line: 1.75,
+  font: 'thmanyahSans', weight: '400', color: 'ink', align: 'center', line: 1.75,
 };
 
 function field(props) {
@@ -90,10 +90,10 @@ function field(props) {
 function classicFields(o) {
   return [
     field({ id: 'eyebrow', text: o.eyebrow, y: 23, size: 0.031, color: 'soft', line: 1.5 }),
-    field({ id: 'title', text: o.title, y: 28.5, size: 0.095, font: 'kufi', weight: '700', line: 1.25, shadow: true }),
+    field({ id: 'title', text: o.title, y: 28.5, size: 0.095, font: 'thmanyahDisplay', weight: '700', line: 1.25, shadow: true }),
     field({ id: 'divider', type: 'ornament', y: 39.5, w: 30 }),
     field({ id: 'to', text: 'إلى', y: 43.5, size: 0.029, color: 'soft', line: 1.4 }),
-    field({ id: 'name', text: '', placeholder: 'اسم المُهدى إليه', y: 47.5, size: 0.07, font: 'kufi', weight: '700', color: 'accent', line: 1.3 }),
+    field({ id: 'name', text: '', placeholder: 'اسم المُهدى إليه', y: 47.5, size: 0.07, font: 'thmanyahDisplay', weight: '700', color: 'accent', line: 1.3 }),
     field({ id: 'message', text: o.messages[0], y: 59, size: 0.036, w: 70 }),
     field({ id: 'signoff', text: 'مع أطيب التمنيات', y: 86, size: 0.03, color: 'soft', line: 1.5 }),
   ];
@@ -116,7 +116,7 @@ const TEMPLATES = {
       field({ id: 'blessing', text: 'بارك الله لهما وبارك عليهما وجمع بينهما في خير', y: 34, size: 0.03, font: 'naskh', color: 'accent', w: 74, line: 1.6 }),
       field({ id: 'sender', text: 'يتقدّم صندوق مكاتفة\nبأصدق التهاني والتبريكات', y: 45, size: 0.034, weight: '500', w: 76, line: 1.7 }),
       field({ id: 'relation', text: 'لابن العم', y: 56.5, size: 0.036, weight: '700', line: 1.5 }),
-      field({ id: 'name', text: '', placeholder: 'اسم المُهنَّأ', y: 61.5, size: 0.05, font: 'kufi', weight: '700', color: 'accent', line: 1.35 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المُهنَّأ', y: 61.5, size: 0.05, font: 'thmanyahDisplay', weight: '700', color: 'accent', line: 1.35 }),
       field({ id: 'occasion', text: 'بمناسبة عقد قرانه\nنسأل الله له التوفيق والسداد.', y: 69.5, size: 0.034, weight: '500', w: 76, line: 1.7 }),
     ],
   },
@@ -130,7 +130,7 @@ const TEMPLATES = {
       field({ id: 'sender', text: 'يتقدّم صندوق مكاتفة بتهنئة', y: 29, size: 0.034, weight: '500', w: 78 }),
       field({ id: 'father', text: '', placeholder: 'اسم الوالد', y: 35, size: 0.038, weight: '700', w: 82, line: 1.6 }),
       field({ id: 'occasion', text: 'بمناسبة قدوم مولوده', y: 41, size: 0.034, weight: '500', w: 78 }),
-      field({ id: 'name', text: '', placeholder: 'اسم المولود', y: 51, size: 0.034, font: 'kufi', weight: '700', color: '#f3f1e9', w: 54, line: 1.6 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المولود', y: 51, size: 0.034, font: 'thmanyahSans', weight: '700', color: '#f3f1e9', w: 54, line: 1.6 }),
       field({ id: 'wish', text: 'سائلين المولى عز وجل أن يجعله من مواليد السعادة،\nوأن يُقِرّ به عين والديه', y: 61, size: 0.03, w: 76, line: 1.8 }),
     ],
   },
@@ -145,7 +145,7 @@ const TEMPLATES = {
       field({ id: 'sender', text: 'يتقدّم صندوق مكاتفة بتهنئة', y: 30, size: 0.034, weight: '500', w: 78 }),
       field({ id: 'father', text: '', placeholder: 'اسم الوالد', y: 36, size: 0.038, weight: '700', w: 82, line: 1.6 }),
       field({ id: 'occasion', text: 'بمناسبة قدوم مولودته', y: 42, size: 0.034, weight: '500', w: 78 }),
-      field({ id: 'name', text: '', placeholder: 'اسم المولودة', y: 49, size: 0.044, font: 'kufi', weight: '700', color: 'accent', w: 70, line: 1.5 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المولودة', y: 49, size: 0.044, font: 'thmanyahDisplay', weight: '700', color: 'accent', w: 70, line: 1.5 }),
       field({ id: 'wish', text: 'سائلين المولى عز وجل أن يجعلها من مواليد السعادة،\nوأن يُقِرّ بها عين والديها', y: 58, size: 0.03, w: 76, line: 1.8 }),
     ],
   },
@@ -157,7 +157,7 @@ const TEMPLATES = {
     messages: ['سائلين المولى عز وجل أن يوفقه ويسدد خطاه'],
     fields: [
       field({ id: 'sender', text: 'يتقدّم صندوق مكاتفة\nبأصدق التهاني والتبريكات', y: 37.5, size: 0.032, weight: '500', w: 78, line: 1.7 }),
-      field({ id: 'name', text: '', placeholder: 'اسم المُهنَّأ', y: 50.5, size: 0.034, font: 'kufi', weight: '700', color: '#f3f1e9', w: 60, line: 1.6 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المُهنَّأ', y: 50.5, size: 0.034, font: 'thmanyahSans', weight: '700', color: '#f3f1e9', w: 60, line: 1.6 }),
       field({ id: 'occasion', text: 'بمناسبة حصوله على درجة الدكتوراه', y: 60, size: 0.034, weight: '700', w: 80 }),
       field({ id: 'wish', text: 'سائلين المولى عز وجل أن يوفقه ويسدد خطاه', y: 67, size: 0.03, w: 76, line: 1.8 }),
     ],
@@ -169,11 +169,11 @@ const TEMPLATES = {
     background: 'plain', motif: 'none', frame: false, theme: 'ivory', photoMode: 'full', group: 'nikah',
     messages: ['اللهم اجعله ميثاقاً سعيداً مباركاً محفوفاً بالمودّة والرحمة'],
     fields: [
-      field({ id: 'verse', text: 'إنّ السرور إذا تشارك ضوعفت\nبسماته مع زمرة الأحبابِ', y: 24.5, size: 0.032, font: 'messiri', color: '#6b665e', w: 78, line: 2.1 }),
-      field({ id: 'announce', text: 'تم بحمد الله ونعمته عقد قراني', y: 47.8, size: 0.037, font: 'messiri', weight: '700', color: '#605b53', w: 80, line: 1.6 }),
+      field({ id: 'verse', text: 'إنّ السرور إذا تشارك ضوعفت\nبسماته مع زمرة الأحبابِ', y: 24.5, size: 0.032, font: 'thmanyahText', color: '#6b665e', w: 78, line: 2.1 }),
+      field({ id: 'announce', text: 'تم بحمد الله ونعمته عقد قراني', y: 47.8, size: 0.037, font: 'thmanyahText', weight: '700', color: '#605b53', w: 80, line: 1.6 }),
       field({ id: 'date', text: '', placeholder: 'الأربعاء | ٢ ديسمبر ٢٠٢٦', y: 52.4, size: 0.026, color: '#78726a', w: 70, line: 1.6 }),
-      field({ id: 'wish', text: 'اللهم اجعله ميثاقاً سعيداً مباركاً\nمحفوفاً بالمودّة والرحمة', y: 65.3, size: 0.032, font: 'messiri', color: '#6b665e', w: 76, line: 2 }),
-      field({ id: 'name', text: '', placeholder: 'اسم صاحب الدعوة', y: 77.4, size: 0.031, font: 'messiri', color: '#6b665e', w: 70, line: 1.6 }),
+      field({ id: 'wish', text: 'اللهم اجعله ميثاقاً سعيداً مباركاً\nمحفوفاً بالمودّة والرحمة', y: 65.3, size: 0.032, font: 'thmanyahText', color: '#6b665e', w: 76, line: 2 }),
+      field({ id: 'name', text: '', placeholder: 'اسم صاحب الدعوة', y: 77.4, size: 0.031, font: 'thmanyahText', color: '#6b665e', w: 70, line: 1.6 }),
     ],
   },
 
@@ -183,15 +183,30 @@ const TEMPLATES = {
     background: 'plain', motif: 'none', frame: false, theme: 'blush', photoMode: 'full', group: 'nikah',
     messages: ['بارك الله لهما وبارك عليهما وجمع بينهما في خير'],
     fields: [
-      field({ id: 'intro', text: 'الحمدلله الذي بنعمته تتم الصالحات', y: 13.5, size: 0.028, font: 'naskhCl', color: '#96616a', w: 84, line: 1.7 }),
-      field({ id: 'announce', text: 'عُقد قران ابنتي', y: 17.8, size: 0.042, font: 'naskhCl', weight: '700', color: '#8e3f58', w: 80, line: 1.6 }),
+      field({ id: 'intro', text: 'الحمدلله الذي بنعمته تتم الصالحات', y: 13.5, size: 0.028, font: 'thmanyahText', color: '#96616a', w: 84, line: 1.7 }),
+      field({ id: 'announce', text: 'عُقد قران ابنتي', y: 17.8, size: 0.042, font: 'thmanyahText', weight: '700', color: '#8e3f58', w: 80, line: 1.6 }),
       field({ id: 'bride', text: '', placeholder: 'اسم العروس', y: 31.5, size: 0.105, font: 'ruqaa', weight: '700', color: '#8e3f58', w: 72, line: 1.25 }),
-      field({ id: 'brideOf', text: '', placeholder: 'بنت فلان الفلاني', y: 42.5, size: 0.025, font: 'naskhCl', color: '#96616a', w: 66, line: 1.6 }),
-      field({ id: 'and', text: 'على', y: 49.2, size: 0.027, font: 'naskhCl', color: '#96616a', w: 30, line: 1.6 }),
+      field({ id: 'brideOf', text: '', placeholder: 'بنت فلان الفلاني', y: 42.5, size: 0.025, font: 'thmanyahText', color: '#96616a', w: 66, line: 1.6 }),
+      field({ id: 'and', text: 'على', y: 49.2, size: 0.027, font: 'thmanyahText', color: '#96616a', w: 30, line: 1.6 }),
       field({ id: 'groom', text: '', placeholder: 'اسم العريس', y: 56, size: 0.105, font: 'ruqaa', weight: '700', color: '#8e3f58', w: 72, line: 1.25 }),
-      field({ id: 'groomOf', text: '', placeholder: 'بن فلان الفلاني', y: 67, size: 0.025, font: 'naskhCl', color: '#96616a', w: 66, line: 1.6 }),
-      field({ id: 'wish', text: 'بارك الله لهما وبارك عليهما وجمع بينهما في خير', y: 80.5, size: 0.027, font: 'naskhCl', color: '#96616a', w: 86, line: 1.7 }),
-      field({ id: 'date', text: '', placeholder: '٢٦ - ٦ - ١٤٤٨هـ', y: 84.2, size: 0.023, font: 'naskhCl', color: '#a0767c', w: 60, line: 1.6 }),
+      field({ id: 'groomOf', text: '', placeholder: 'بن فلان الفلاني', y: 67, size: 0.025, font: 'thmanyahText', color: '#96616a', w: 66, line: 1.6 }),
+      field({ id: 'wish', text: 'بارك الله لهما وبارك عليهما وجمع بينهما في خير', y: 80.5, size: 0.027, font: 'thmanyahText', color: '#96616a', w: 86, line: 1.7 }),
+      field({ id: 'date', text: '', placeholder: '٢٦ - ٦ - ١٤٤٨هـ', y: 84.2, size: 0.023, font: 'thmanyahText', color: '#a0767c', w: 60, line: 1.6 }),
+    ],
+  },
+
+  newbornBlue: {
+    id: 'newbornBlue', label: 'قدوم مولود — بالونات زرقاء', eyebrow: 'تهنئة بقدوم مولود', title: 'تهنئة',
+    image: 'assets/templates/newborn-blue.jpg', absolute: true, size: 'story',
+    background: 'plain', motif: 'none', frame: false, theme: 'sky', photoMode: 'full', group: 'newborn',
+    messages: ['اللهم أنبته نباتاً حسناً واجعله قرة عين وبهجة قلب'],
+    fields: [
+      field({ id: 'intro', text: 'الحمد لله حمدًا لا حدود له\nوالشكر لله إسرارًا وإعلانا', y: 20.8, size: 0.044, weight: '700', color: '#1e3859', w: 78, line: 1.75 }),
+      field({ id: 'announce', text: 'رزق الله ابني ( اسم الأب )\nبمولوده', y: 35.2, size: 0.044, weight: '700', color: '#1e3859', w: 78, line: 1.75 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المولود', y: 45.2, size: 0.15, font: 'thmanyahDisplay', weight: '700', color: '#1a3253', w: 84, line: 1.2 }),
+      field({ id: 'lineage', text: '', placeholder: 'بن ( اسم الأب والعائلة )', y: 56.8, size: 0.027, color: '#4c6a95', w: 38, line: 1.6 }),
+      field({ id: 'wish', text: 'اللهم أنبته نباتاً حسناً\nواجعله قرة عين وبهجة قلب', y: 62.6, size: 0.042, weight: '700', color: '#1f385a', w: 78, line: 1.75 }),
+      field({ id: 'date', text: '', placeholder: '( التاريخ )', y: 79.6, size: 0.026, color: '#203758', w: 22, line: 1.6 }),
     ],
   },
 
@@ -201,11 +216,11 @@ const TEMPLATES = {
     background: 'plain', motif: 'none', frame: false, theme: 'rose', photoMode: 'full', group: 'newborn',
     messages: ['اللهم أنبتها نباتًا حسنًا وبارك لنا فيها واجعلها قُرّة عينٍ لنا'],
     fields: [
-      field({ id: 'intro', text: 'الحمدلله\nعلى جميل ما رزقنا وعظيم ما وهبنا\nوجعل لنا من عطائه نصيبًا يملأ قلوبنا فرحًا', y: 17.4, size: 0.027, font: 'light', color: '#978a6f', w: 84, line: 1.9 }),
-      field({ id: 'occasion', text: 'رزقنا الله بمولودتنا', y: 28.6, size: 0.029, font: 'light', weight: '700', color: '#978a6f', w: 70, line: 1.7 }),
+      field({ id: 'intro', text: 'الحمدلله\nعلى جميل ما رزقنا وعظيم ما وهبنا\nوجعل لنا من عطائه نصيبًا يملأ قلوبنا فرحًا', y: 17.4, size: 0.027, font: 'thmanyahSans', color: '#978a6f', w: 84, line: 1.9 }),
+      field({ id: 'occasion', text: 'رزقنا الله بمولودتنا', y: 28.6, size: 0.029, font: 'thmanyahSans', weight: '700', color: '#978a6f', w: 70, line: 1.7 }),
       field({ id: 'name', text: '', placeholder: 'اسم المولودة', y: 36, size: 0.175, font: 'katibeh', color: '#d9879e', w: 80, line: 1.25 }),
-      field({ id: 'father', text: '', placeholder: 'بنت فلان', y: 52.2, size: 0.025, font: 'light', color: '#cf8295', w: 60, line: 1.6 }),
-      field({ id: 'wish', text: 'اللهم أنبتها نباتًا حسنًا وبارك لنا فيها\nواجعلها قُرّة عينٍ لنا', y: 65, size: 0.027, font: 'light', color: '#978a6f', w: 82, line: 1.9 }),
+      field({ id: 'father', text: '', placeholder: 'بنت فلان', y: 52.2, size: 0.025, font: 'thmanyahSans', color: '#cf8295', w: 60, line: 1.6 }),
+      field({ id: 'wish', text: 'اللهم أنبتها نباتًا حسنًا وبارك لنا فيها\nواجعلها قُرّة عينٍ لنا', y: 65, size: 0.027, font: 'thmanyahSans', color: '#978a6f', w: 82, line: 1.9 }),
     ],
   },
 
@@ -351,7 +366,7 @@ for (const t of Object.values(TEMPLATES)) {
  */
 const GROUPS = [
   { id: 'nikah',      label: 'عقد قران',       ids: ['bishtNikah', 'nikahFrame', 'nikahPaper'] },
-  { id: 'newborn',    label: 'قدوم مولود',     ids: ['newbornGreen', 'newbornRose', 'newbornPink', 'newborn'] },
+  { id: 'newborn',    label: 'قدوم مولود',     ids: ['newbornGreen', 'newbornRose', 'newbornBlue', 'newbornPink', 'newborn'] },
   { id: 'graduation', label: 'تخرّج ودكتوراه', ids: ['doctorate', 'graduation'] },
   { id: 'wedding',    label: 'زواج وخطوبة',    ids: ['wedding', 'engagement'] },
   { id: 'eid',        label: 'الأعياد ورمضان', ids: ['eidFitr', 'eidAdha', 'ramadan'] },
