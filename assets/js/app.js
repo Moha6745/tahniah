@@ -36,6 +36,8 @@
     copyLink: $('#copyLink'),
     toast: $('#toast'),
     dims: $('#dims'),
+    themes: $('#themes'),
+    themeNote: $('#themeNote'),
     toolbar: $('#toolbar'),
     tbLabel: $('#tbLabel'),
     tbFont: $('#tbFont'),
@@ -340,6 +342,35 @@
 
   /* ───────────────── عناصر الإعدادات ───────────────── */
 
+  /**
+   * ألوان القالب: تغيّر خلفيّته ولون نصوصه المرتبطة بلون القالب
+   * (المسمّاة `ink` و`accent` …). القوالب ذات الصورة الجاهزة لا تتأثّر خلفيتها.
+   */
+  function buildThemes() {
+    el.themes.innerHTML = '';
+    for (const t of Object.values(THEMES)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.dataset.id = t.id;
+      b.title = t.label;
+      b.setAttribute('aria-label', `لون ${t.label}`);
+      b.style.setProperty('--sw-bg', t.bg1);
+      b.style.setProperty('--sw-accent', t.accent);
+      b.addEventListener('click', () => {
+        state.theme = t.id;
+        state.themeTouched = true;
+        syncControls();
+        renderToolbar();
+        scheduleDraw();
+        drawThumb();
+        saveStore();
+        syncHash();
+      });
+      el.themes.appendChild(b);
+    }
+  }
+
   function buildSizes() {
     el.sizes.innerHTML = '';
     for (const s of Object.values(SIZES)) {
@@ -364,6 +395,8 @@
     const hasImage = !!tpl.image;            // القوالب ذات الخلفية الجاهزة لا نقشة لها
     el.pattern.disabled = hasImage;
     el.motif.disabled = hasImage;
+    el.themeNote.hidden = !hasImage;
+    for (const b of el.themes.children) b.setAttribute('aria-pressed', String(b.dataset.id === state.theme));
     for (const b of el.sizes.children) {
       b.setAttribute('aria-pressed', String(b.dataset.id === state.size));
       b.disabled = locked;
@@ -1282,6 +1315,7 @@
   if (!fromLink) restoreStore();
   if (TEMPLATES[state.template].size) state.size = TEMPLATES[state.template].size;
   currentGroup = groupOf(state.template);
+  buildThemes();
   buildSizes();
   buildToolbarStatics();
   bind();

@@ -160,6 +160,22 @@ body {
 }
 
 .editor__head,
+.editor__colors {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+  padding-top: .25rem;
+}
+
+.editor__colors__label {
+  font-size: .9rem;
+  color: var(--muted);
+}
+
+.editor__colors .hint { flex: 1 1 14rem; margin: 0; }
+
 .editor__foot {
   width: 100%;
   display: flex;
