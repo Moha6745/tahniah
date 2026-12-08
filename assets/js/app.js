@@ -39,6 +39,8 @@
     toolbar: $('#toolbar'),
     tbLabel: $('#tbLabel'),
     tbFont: $('#tbFont'),
+    tbFontDelete: $('#tbFontDelete'),
+    fontFile: $('#fontFile'),
     tbBold: $('#tbBold'),
     tbSmaller: $('#tbSmaller'),
     tbBigger: $('#tbBigger'),
@@ -712,6 +714,88 @@
 
   /* ───────────────── المحرّر: شريط التنسيق ───────────────── */
 
+  /* ───────────────── خطوط يضيفها المستخدم من جهازه ───────────────── */
+
+  /*
+   * ملف الخطّ لا يُرفع إلى أي خادم: يُقرأ في المتصفّح ويُسجَّل بـ FontFace
+   * ويُخزَّن في IndexedDB على الجهاز نفسه. هكذا تعمل الخطوط المرخّصة
+   * (مثل خط ثمانية) دون أن ننشر ملفّها مع الموقع، وهو ما تمنعه رخصتها.
+   */
+  const FONT_STORE = 'tahniah-fonts';
+
+  function fontDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('no-idb'));
+      const req = indexedDB.open(FONT_STORE, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('fonts');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function fontTx(mode, run) {
+    return fontDB().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction('fonts', mode);
+      const req = run(tx.objectStore('fonts'));
+      tx.oncomplete = () => resolve(req && 'result' in req ? req.result : undefined);
+      tx.onerror = () => reject(tx.error);
+    }));
+  }
+
+  /** يسجّل خطًّا في المتصفّح ويضيفه إلى قائمة الخطوط. */
+  function registerUserFont(rec) {
+    const face = new FontFace(rec.family, rec.buffer, { weight: '100 900' });
+    return face.load().then((loaded) => {
+      document.fonts.add(loaded);
+      FONTS[rec.id] = { id: rec.id, label: rec.label, user: true, stack: `"${rec.family}", "Tajawal", sans-serif` };
+      return rec.id;
+    });
+  }
+
+  function loadUserFonts() {
+    return fontTx('readonly', (store) => store.getAll())
+      .then((recs) => Promise.all((recs || []).map((r) => registerUserFont(r).catch(() => null))))
+      .then((ids) => {
+        if (!ids.filter(Boolean).length) return;
+        buildFontSelect();
+        scheduleDraw();
+      })
+      .catch(() => {});
+  }
+
+  /** يضيف ملف خطّ من جهاز المستخدم ويطبّقه على الصندوق المحدَّد. */
+  function addUserFont(file) {
+    if (!file) return;
+    if (!window.FontFace) { toast('متصفّحك لا يدعم إضافة الخطوط'); return; }
+    const label = (file.name || 'خطّي').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 40);
+    const rec = { id: `user-${Date.now().toString(36)}`, label, family: `tahniah ${label}` };
+    file.arrayBuffer().then((buffer) => {
+      rec.buffer = buffer;
+      return registerUserFont(rec)
+        .then(() => fontTx('readwrite', (store) => store.put(rec, rec.id)).catch(() => {}))
+        .then(() => {
+          buildFontSelect();
+          const f = selectedField();
+          if (f && f.type === 'text') patch({ font: rec.id });
+          else scheduleDraw();
+          toast(`أُضيف الخط «${label}» على هذا الجهاز`);
+        });
+    }).catch(() => toast('تعذّر قراءة ملف الخط'));
+  }
+
+  function deleteUserFont(id) {
+    const f = FONTS[id];
+    if (!f || !f.user) return;
+    delete FONTS[id];
+    fontTx('readwrite', (store) => store.delete(id)).catch(() => {});
+    for (const field of state.fields) if (field.font === id) field.font = 'modern';
+    buildFontSelect();
+    renderToolbar();
+    scheduleDraw();
+    syncHash();
+    toast(`حُذف الخط «${f.label}»`);
+  }
+
   /**
    * هل الخطّ مثبّت على الجهاز؟ نقيس عرض نصّ به ثم بالخطّ الاحتياطي؛
    * تساوي العرضين يعني أن المتصفّح لم يجده فسقط إلى البديل.
@@ -732,8 +816,9 @@
     el.tbFont.innerHTML = '';
     const all = Object.values(FONTS);
     const groups = [
-      ['خطوط الموقع', all.filter((f) => !f.office)],
-      ['خطوط أوفيس وويندوز', all.filter((f) => f.office)],
+      ['خطوط الموقع', all.filter((f) => !f.device && !f.user)],
+      ['خطوط من جهازك', all.filter((f) => f.device)],
+      ['خطوط أضفتها', all.filter((f) => f.user)],
     ];
     for (const [label, fonts] of groups) {
       if (!fonts.length) continue;
@@ -742,7 +827,7 @@
       for (const f of fonts) {
         const opt = document.createElement('option');
         opt.value = f.id;
-        const here = !f.office || fontInstalled(f.probe);
+        const here = !f.device || fontInstalled(f.probe);
         opt.textContent = here ? f.label : `${f.label} — بديل`;
         opt.title = here ? f.label : 'غير مثبّت على هذا الجهاز، فيُستخدم خط مجاني قريب منه';
         opt.style.fontFamily = f.stack;
@@ -750,6 +835,13 @@
       }
       el.tbFont.appendChild(g);
     }
+    const add = document.createElement('optgroup');
+    add.label = 'إضافة';
+    const opt = document.createElement('option');
+    opt.value = '__add';
+    opt.textContent = '＋ خط من جهازي…';
+    add.appendChild(opt);
+    el.tbFont.appendChild(add);
     if (current) el.tbFont.value = current;
   }
 
@@ -768,6 +860,7 @@
     el.tbLabel.textContent = LABELS[f.id] || 'صندوق نص';
     for (const node of el.toolbar.querySelectorAll('[data-text-only]')) node.classList.toggle('is-off', !isText);
     el.tbFont.value = f.font;
+    el.tbFontDelete.hidden = !(FONTS[f.font] && FONTS[f.font].user);
     el.tbBold.setAttribute('aria-pressed', String(String(f.weight) === '700'));
     el.tbWidth.value = f.w;
     const theme = THEMES[state.theme];
@@ -1060,7 +1153,23 @@
     el.copyImage.addEventListener('click', copyImage);
     el.copyLink.addEventListener('click', copyLink);
 
-    el.tbFont.addEventListener('change', () => patch({ font: el.tbFont.value }));
+    el.tbFont.addEventListener('change', () => {
+      if (el.tbFont.value === '__add') {
+        const f = selectedField();
+        el.tbFont.value = (f && f.font) || 'modern';
+        el.fontFile.click();
+        return;
+      }
+      patch({ font: el.tbFont.value });
+    });
+    el.fontFile.addEventListener('change', () => {
+      addUserFont(el.fontFile.files[0]);
+      el.fontFile.value = '';
+    });
+    el.tbFontDelete.addEventListener('click', () => {
+      const f = selectedField();
+      if (f) deleteUserFont(f.font);
+    });
     el.tbBold.addEventListener('click', () => patch({ weight: String(selectedField().weight) === '700' ? '400' : '700' }));
     el.tbBigger.addEventListener('click', () => patch({ size: Math.min(0.2, +(selectedField().size * 1.08).toFixed(4)) }));
     el.tbSmaller.addEventListener('click', () => patch({ size: Math.max(0.012, +(selectedField().size / 1.08).toFixed(4)) }));
@@ -1109,6 +1218,7 @@
   showView(fromLink ? 'editor' : 'start');
 
   // الخطوط العربية تصل بعد أول رسمة؛ نعيد الرسم كي تظهر بقياساتها الصحيحة.
+  loadUserFonts();
   CardRenderer.preload(() => {
     drawThumb();
     if (el.editor.hidden) paintVariants(); else scheduleDraw();

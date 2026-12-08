@@ -109,6 +109,8 @@
         <span class="toolbar__label">تنسيق: <b id="tbLabel"></b></span>
         <span class="toolbar__group" data-text-only>
           <select id="tbFont" class="input input--select input--tiny" aria-label="نوع الخط"></select>
+          <button type="button" id="tbFontDelete" class="btn btn--icon btn--danger" title="حذف هذا الخط من المتصفّح" hidden>✕</button>
+          <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2,font/*" hidden>
           <button type="button" id="tbBold" class="btn btn--icon" aria-pressed="false" title="تغميق">B</button>
           <button type="button" id="tbSmaller" class="btn btn--icon" title="تصغير">A−</button>
           <button type="button" id="tbBigger" class="btn btn--icon" title="تكبير">A+</button>

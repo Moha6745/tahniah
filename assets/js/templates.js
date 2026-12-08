@@ -50,23 +50,27 @@ const FONTS = {
   light:   { id: 'light',   label: 'خفيف',   stack: '"Almarai", "Tajawal", sans-serif' },
 
   /*
-   * خطوط أوفيس/ويندوز العربية. ملفّاتها مرخّصة مع النظام فلا يجوز رفعها
-   * مع الموقع، فنطلبها من الجهاز أولًا (local) ونضع بديلًا مجانيًا قريبًا
-   * منها يعمل على بقية الأجهزة. `office: true` ليُعرَف أصلها في القائمة،
-   * و`probe` اسم الخطّ الذي نفحص وجوده على الجهاز.
+   * خطوط تُؤخذ من جهاز المستخدم: ملفّاتها مرخّصة (مع ويندوز وأوفيس، أو
+   * برخصة ثمانية التي تمنع رفع الملف على أي خادم)، فلا نرفعها مع الموقع
+   * بل نطلبها من الجهاز، ولكل واحد بديل مجاني قريب منه.
+   * `device: true` ليُعرَف أصلها في القائمة، و`probe` اسم الخطّ المفحوص.
    */
-  traditional: { id: 'traditional', label: 'العربي التقليدي', office: true, probe: 'Traditional Arabic', stack: '"Traditional Arabic", "Amiri", serif' },
-  simplified:  { id: 'simplified',  label: 'العربي المبسّط',  office: true, probe: 'Simplified Arabic',  stack: '"Simplified Arabic", "Noto Naskh Arabic", serif' },
-  typesetting: { id: 'typesetting', label: 'العربي للطباعة',  office: true, probe: 'Arabic Typesetting', stack: '"Arabic Typesetting", "Lateef", "Amiri", serif' },
-  andalus:     { id: 'andalus',     label: 'أندلس',          office: true, probe: 'Andalus',            stack: 'Andalus, "Scheherazade New", serif' },
-  majalla:     { id: 'majalla',     label: 'مجلّة',           office: true, probe: 'Sakkal Majalla',     stack: '"Sakkal Majalla", "Tajawal", sans-serif' },
-  aldhabi:     { id: 'aldhabi',     label: 'الذهبي (ديواني)', office: true, probe: 'Aldhabi',           stack: 'Aldhabi, "Katibeh", serif' },
-  urdu:        { id: 'urdu',        label: 'أردو للطباعة',    office: true, probe: 'Urdu Typesetting',  stack: '"Urdu Typesetting", "Gulzar", serif' },
-  segoe:       { id: 'segoe',       label: 'سيجو',           office: true, probe: 'Segoe UI',           stack: '"Segoe UI", "Noto Sans Arabic", sans-serif' },
-  calibri:     { id: 'calibri',     label: 'كاليبري',        office: true, probe: 'Calibri',            stack: 'Calibri, Carlito, "Noto Sans Arabic", sans-serif' },
-  tahoma:      { id: 'tahoma',      label: 'تاهوما',         office: true, probe: 'Tahoma',             stack: 'Tahoma, "Noto Sans Arabic", sans-serif' },
-  arial:       { id: 'arial',       label: 'أريال',          office: true, probe: 'Arial',              stack: 'Arial, "Noto Sans Arabic", sans-serif' },
-  times:       { id: 'times',       label: 'تايمز',          office: true, probe: 'Times New Roman',    stack: '"Times New Roman", "Noto Naskh Arabic", serif' },
+  thmanyahSans:    { id: 'thmanyahSans',    label: 'ثمانية — سانس',   device: true, probe: 'thmanyah sans',          stack: '"thmanyah sans", "Tajawal", sans-serif' },
+  thmanyahText:    { id: 'thmanyahText',    label: 'ثمانية — نص',     device: true, probe: 'thmanyah serif text',    stack: '"thmanyah serif text", "Amiri", serif' },
+  thmanyahDisplay: { id: 'thmanyahDisplay', label: 'ثمانية — عناوين', device: true, probe: 'thmanyah serif display', stack: '"thmanyah serif display", "Aref Ruqaa", serif' },
+
+  traditional: { id: 'traditional', label: 'العربي التقليدي', device: true, probe: 'Traditional Arabic', stack: '"Traditional Arabic", "Amiri", serif' },
+  simplified:  { id: 'simplified',  label: 'العربي المبسّط',  device: true, probe: 'Simplified Arabic',  stack: '"Simplified Arabic", "Noto Naskh Arabic", serif' },
+  typesetting: { id: 'typesetting', label: 'العربي للطباعة',  device: true, probe: 'Arabic Typesetting', stack: '"Arabic Typesetting", "Lateef", "Amiri", serif' },
+  andalus:     { id: 'andalus',     label: 'أندلس',          device: true, probe: 'Andalus',            stack: 'Andalus, "Scheherazade New", serif' },
+  majalla:     { id: 'majalla',     label: 'مجلّة',           device: true, probe: 'Sakkal Majalla',     stack: '"Sakkal Majalla", "Tajawal", sans-serif' },
+  aldhabi:     { id: 'aldhabi',     label: 'الذهبي (ديواني)', device: true, probe: 'Aldhabi',           stack: 'Aldhabi, "Katibeh", serif' },
+  urdu:        { id: 'urdu',        label: 'أردو للطباعة',    device: true, probe: 'Urdu Typesetting',  stack: '"Urdu Typesetting", "Gulzar", serif' },
+  segoe:       { id: 'segoe',       label: 'سيجو',           device: true, probe: 'Segoe UI',           stack: '"Segoe UI", "Noto Sans Arabic", sans-serif' },
+  calibri:     { id: 'calibri',     label: 'كاليبري',        device: true, probe: 'Calibri',            stack: 'Calibri, Carlito, "Noto Sans Arabic", sans-serif' },
+  tahoma:      { id: 'tahoma',      label: 'تاهوما',         device: true, probe: 'Tahoma',             stack: 'Tahoma, "Noto Sans Arabic", sans-serif' },
+  arial:       { id: 'arial',       label: 'أريال',          device: true, probe: 'Arial',              stack: 'Arial, "Noto Sans Arabic", sans-serif' },
+  times:       { id: 'times',       label: 'تايمز',          device: true, probe: 'Times New Roman',    stack: '"Times New Roman", "Noto Naskh Arabic", serif' },
 };
 
 /** ألوان جاهزة لشريط التنسيق (إضافة إلى ألوان الثيم). */
