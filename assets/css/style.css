@@ -534,6 +534,80 @@ body {
 .btn--danger { border-color: #c1544f; color: #c1544f; }
 .btn--danger:hover { background: #c1544f; color: #fff; }
 
+/* ───── أزرار اللون في شريط التنسيق ───── */
+
+.btn--color { display: inline-flex; align-items: center; gap: .35rem; }
+
+.btn__swatch {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  display: inline-block;
+}
+
+/* «بلا لون» تُعرض بشطبة قُطرية */
+.btn__swatch--empty {
+  background:
+    linear-gradient(to top left, transparent calc(50% - 1px), #c1544f calc(50% - 1px), #c1544f calc(50% + 1px), transparent calc(50% + 1px)),
+    var(--bg);
+}
+
+/* ───── لوحة الألوان المنبثقة ───── */
+
+.palette {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  gap: .3rem;
+  padding: .6rem;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgb(0 0 0 / .22);
+}
+
+.palette__label {
+  margin: .15rem 0 0;
+  font-size: .68rem;
+  color: var(--muted);
+}
+
+.palette__grid {
+  display: grid;
+  grid-template-columns: repeat(10, 20px);
+  gap: 2px;
+}
+
+.palette__row { display: flex; gap: 3px; }
+.palette__row--wide { gap: 2px; }
+
+.palette__dot {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  cursor: pointer;
+  border: 1px solid rgb(0 0 0 / .18);
+  border-radius: 4px;
+}
+
+.palette__dot:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
+.palette__dot.is-on { box-shadow: 0 0 0 2px var(--bg-elev), 0 0 0 4px var(--accent); }
+
+.palette__row .palette__dot { border-radius: 50%; }
+
+.palette__foot {
+  display: flex;
+  gap: .4rem;
+  align-items: center;
+  margin-top: .3rem;
+  padding-top: .45rem;
+  border-top: 1px solid var(--line);
+}
+
+.palette__more { position: relative; overflow: hidden; }
+.palette__more input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
 .dots { display: inline-flex; gap: .25rem; }
 
 .dot {

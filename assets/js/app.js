@@ -22,7 +22,6 @@
     canvas: $('#card'),
     wrap: $('#cardWrap'),
     overlay: $('#overlay'),
-    themes: $('#themes'),
     sizes: $('#sizes'),
     pattern: $('#pattern'),
     motif: $('#motif'),
@@ -43,8 +42,10 @@
     tbBold: $('#tbBold'),
     tbSmaller: $('#tbSmaller'),
     tbBigger: $('#tbBigger'),
-    tbColors: $('#tbColors'),
-    tbCustom: $('#tbCustom'),
+    tbTextColor: $('#tbTextColor'),
+    tbTextSwatch: $('#tbTextSwatch'),
+    tbFillColor: $('#tbFillColor'),
+    tbFillSwatch: $('#tbFillSwatch'),
     tbAlign: $('#tbAlign'),
     tbWidth: $('#tbWidth'),
     tbDelete: $('#tbDelete'),
@@ -337,28 +338,6 @@
 
   /* ───────────────── عناصر الإعدادات ───────────────── */
 
-  function buildThemes() {
-    el.themes.innerHTML = '';
-    for (const t of Object.values(THEMES)) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'swatch';
-      b.dataset.id = t.id;
-      b.title = t.label;
-      b.setAttribute('aria-label', `لون ${t.label}`);
-      b.style.setProperty('--sw-bg', t.bg1);
-      b.style.setProperty('--sw-accent', t.accent);
-      b.addEventListener('click', () => {
-        state.theme = t.id;
-        state.themeTouched = true;
-        syncControls();
-        drawThumb();
-        saveStore();
-      });
-      el.themes.appendChild(b);
-    }
-  }
-
   function buildSizes() {
     el.sizes.innerHTML = '';
     for (const s of Object.values(SIZES)) {
@@ -383,7 +362,6 @@
     const hasImage = !!tpl.image;            // القوالب ذات الخلفية الجاهزة لا نقشة لها
     el.pattern.disabled = hasImage;
     el.motif.disabled = hasImage;
-    for (const b of el.themes.children) b.setAttribute('aria-pressed', String(b.dataset.id === state.theme));
     for (const b of el.sizes.children) {
       b.setAttribute('aria-pressed', String(b.dataset.id === state.size));
       b.disabled = locked;
@@ -570,6 +548,154 @@
     e.target.addEventListener('pointerup', up);
   }
 
+  /* ───────────────── لوحة الألوان (على طريقة إكسل) ───────────────── */
+
+  /** الألوان الأساسية في الصف الأعلى، وتحتها درجات أفتح ثم أغمق. */
+  const PALETTE_BASE = ['#ffffff', '#000000', '#e7e6e6', '#44546a', '#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47'];
+  const PALETTE_STANDARD = ['#c00000', '#ff0000', '#ffc000', '#ffff00', '#92d050', '#00b050', '#00b0f0', '#0070c0', '#002060', '#7030a0'];
+  const PALETTE_STEPS = [0.8, 0.6, 0.4, -0.25, -0.5];
+
+  function hexToRgb(hex) {
+    const h = hex.replace('#', '');
+    const v = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+    return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
+  }
+
+  function rgbToHex(r, g, b) {
+    return `#${[r, g, b].map((n) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  /** t موجب = تفتيح نحو الأبيض، سالب = تغميق نحو الأسود. */
+  function shade(hex, t) {
+    const [r, g, b] = hexToRgb(hex);
+    return t >= 0
+      ? rgbToHex(r + (255 - r) * t, g + (255 - g) * t, b + (255 - b) * t)
+      : rgbToHex(r * (1 + t), g * (1 + t), b * (1 + t));
+  }
+
+  /** عمود كل لون: درجاته من الأفتح للأغمق (الأبيض والأسود بالعكس). */
+  function paletteColumn(base) {
+    if (base === '#ffffff') return [-0.05, -0.15, -0.25, -0.35, -0.5].map((t) => shade(base, t));
+    if (base === '#000000') return [0.5, 0.35, 0.25, 0.15, 0.05].map((t) => shade(base, t));
+    return PALETTE_STEPS.map((t) => shade(base, t));
+  }
+
+  let paletteEl = null;
+  let paletteClose = null;
+
+  function closePalette() {
+    if (!paletteEl) return;
+    paletteEl.remove();
+    paletteEl = null;
+    document.removeEventListener('pointerdown', paletteClose, true);
+    document.removeEventListener('keydown', onPaletteKey, true);
+    window.removeEventListener('resize', closePalette);
+    window.removeEventListener('scroll', closePalette, true);
+  }
+
+  function onPaletteKey(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); closePalette(); }
+  }
+
+  /**
+   * لوحة ألوان منبثقة: ألوان القالب، ثم شبكة درجات، ثم ألوان أساسية،
+   * ثم «بلا لون» و«لون مخصّص» بمنتقي النظام.
+   */
+  function openPalette(anchor, opts) {
+    const open = paletteEl && paletteEl.dataset.owner === anchor.id;
+    closePalette();
+    if (open) return;
+
+    const theme = THEMES[state.theme];
+    const box = document.createElement('div');
+    box.className = 'palette';
+    box.dataset.owner = anchor.id;
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', opts.title || 'اختيار لون');
+
+    const pick = (c) => { opts.onPick(c); closePalette(); };
+
+    const section = (label) => {
+      const h = document.createElement('p');
+      h.className = 'palette__label';
+      h.textContent = label;
+      box.appendChild(h);
+    };
+
+    const swatch = (color, title, value) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'palette__dot';
+      b.style.background = CardRenderer.resolveColor(theme, color);
+      b.title = title || color;
+      if (value === opts.value) b.classList.add('is-on');
+      b.addEventListener('click', () => pick(value === undefined ? color : value));
+      return b;
+    };
+
+    section('ألوان القالب');
+    const themeRow = document.createElement('div');
+    themeRow.className = 'palette__row';
+    for (const [id, label] of [['ink', 'لون النص'], ['soft', 'باهت'], ['accent', 'مميّز']]) {
+      themeRow.appendChild(swatch(id, label, id));
+    }
+    box.appendChild(themeRow);
+
+    section('درجات الألوان');
+    const grid = document.createElement('div');
+    grid.className = 'palette__grid';
+    for (const base of PALETTE_BASE) grid.appendChild(swatch(base));
+    for (let row = 0; row < PALETTE_STEPS.length; row++) {
+      for (const base of PALETTE_BASE) grid.appendChild(swatch(paletteColumn(base)[row]));
+    }
+    box.appendChild(grid);
+
+    section('ألوان أساسية');
+    const std = document.createElement('div');
+    std.className = 'palette__row palette__row--wide';
+    for (const c of PALETTE_STANDARD) std.appendChild(swatch(c));
+    box.appendChild(std);
+
+    const foot = document.createElement('div');
+    foot.className = 'palette__foot';
+    if (opts.allowNone) {
+      const none = document.createElement('button');
+      none.type = 'button';
+      none.className = 'btn btn--ghost btn--sm';
+      none.textContent = 'بلا لون';
+      none.addEventListener('click', () => pick(null));
+      foot.appendChild(none);
+    }
+    const more = document.createElement('label');
+    more.className = 'btn btn--sm palette__more';
+    more.textContent = 'لون مخصّص…';
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.value = /^#[0-9a-f]{6}$/i.test(opts.value || '') ? opts.value : CardRenderer.resolveColor(theme, opts.value || 'ink');
+    input.addEventListener('input', () => opts.onPick(input.value));
+    input.addEventListener('change', () => closePalette());
+    more.appendChild(input);
+    foot.appendChild(more);
+    box.appendChild(foot);
+
+    document.body.appendChild(box);
+    const r = anchor.getBoundingClientRect();
+    const w = box.offsetWidth;
+    const left = Math.min(window.innerWidth - w - 8, Math.max(8, r.right - w));
+    const below = r.bottom + 6;
+    box.style.left = `${left}px`;
+    box.style.top = `${below + box.offsetHeight > window.innerHeight - 8 ? Math.max(8, r.top - box.offsetHeight - 6) : below}px`;
+
+    paletteEl = box;
+    paletteClose = (e) => { if (!box.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) closePalette(); };
+    setTimeout(() => {
+      document.addEventListener('pointerdown', paletteClose, true);
+      document.addEventListener('keydown', onPaletteKey, true);
+      window.addEventListener('resize', closePalette);
+      window.addEventListener('scroll', closePalette, true);
+    }, 0);
+  }
+
   /* ───────────────── المحرّر: شريط التنسيق ───────────────── */
 
   function buildToolbarStatics() {
@@ -580,16 +706,6 @@
       opt.textContent = f.label;
       opt.style.fontFamily = f.stack;
       el.tbFont.appendChild(opt);
-    }
-    el.tbColors.innerHTML = '';
-    for (const c of TEXT_COLORS) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'dot';
-      b.dataset.color = c;
-      b.title = c === 'ink' ? 'لون النص' : c === 'soft' ? 'لون باهت' : c === 'accent' ? 'لون مميّز' : c;
-      b.addEventListener('click', () => patch({ color: c }));
-      el.tbColors.appendChild(b);
     }
     el.tbAlign.querySelectorAll('button').forEach((b) => {
       b.addEventListener('click', () => patch({ align: b.dataset.align }));
@@ -607,10 +723,9 @@
     el.tbBold.setAttribute('aria-pressed', String(String(f.weight) === '700'));
     el.tbWidth.value = f.w;
     const theme = THEMES[state.theme];
-    for (const dot of el.tbColors.children) {
-      dot.style.background = CardRenderer.resolveColor(theme, dot.dataset.color);
-      dot.setAttribute('aria-pressed', String(dot.dataset.color === f.color));
-    }
+    el.tbTextSwatch.style.background = CardRenderer.resolveColor(theme, f.color);
+    el.tbFillSwatch.style.background = f.bg ? CardRenderer.resolveColor(theme, f.bg) : 'transparent';
+    el.tbFillSwatch.classList.toggle('btn__swatch--empty', !f.bg);
     el.tbAlign.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.align === f.align)));
   }
 
@@ -900,7 +1015,25 @@
     el.tbBold.addEventListener('click', () => patch({ weight: String(selectedField().weight) === '700' ? '400' : '700' }));
     el.tbBigger.addEventListener('click', () => patch({ size: Math.min(0.2, +(selectedField().size * 1.08).toFixed(4)) }));
     el.tbSmaller.addEventListener('click', () => patch({ size: Math.max(0.012, +(selectedField().size / 1.08).toFixed(4)) }));
-    el.tbCustom.addEventListener('input', () => patch({ color: el.tbCustom.value }));
+    el.tbTextColor.addEventListener('click', () => {
+      const f = selectedField();
+      if (!f) return;
+      openPalette(el.tbTextColor, {
+        value: f.color,
+        title: 'لون النص',
+        onPick: (c) => patch({ color: c }),
+      });
+    });
+    el.tbFillColor.addEventListener('click', () => {
+      const f = selectedField();
+      if (!f) return;
+      openPalette(el.tbFillColor, {
+        value: f.bg || null,
+        title: 'لون مربّع النص',
+        allowNone: true,
+        onPick: (c) => patch(c ? { bg: c, pad: f.pad || 0.03, radius: f.radius ?? 0.03 } : { bg: null }),
+      });
+    });
     el.tbWidth.addEventListener('input', () => patch({ w: +el.tbWidth.value }));
     el.tbDelete.addEventListener('click', deleteBox);
 
@@ -921,7 +1054,6 @@
   if (!fromLink) restoreStore();
   if (TEMPLATES[state.template].size) state.size = TEMPLATES[state.template].size;
   currentGroup = groupOf(state.template);
-  buildThemes();
   buildSizes();
   buildToolbarStatics();
   bind();

@@ -149,19 +149,22 @@ const CardRenderer = (() => {
   function drawField(ctx, W, H, theme, f, bgOnly, geo) {
     const g = geo || geometry(W, H);
     if (f.type === 'ornament') return bgOnly ? undefined : drawOrnament(ctx, W, H, theme, f, g);
-    if (!String(f.text || '').trim()) return;
+    const empty = !String(f.text || '').trim();
+    if (empty && !f.bg) return;                   // صندوق فارغ بلا تعبئة: لا شيء يُرسم
 
     const at = g.toPx(f);
     const mm = measureField(ctx, f, W);
 
     if (f.bg) {                                   // مستطيل خلف النص (مثل اسم المولود)
       const pad = (f.pad || 0.03) * W;
-      const boxW = Math.min(mm.widest + pad * 2.4, mm.maxW + pad * 2);
+      const content = empty ? mm.maxW : mm.widest;
+      const boxW = Math.min(content + pad * 2.4, mm.maxW + pad * 2);
+      const boxH = (empty ? mm.lead : mm.height) + pad * 1.4;
       ctx.fillStyle = resolveColor(theme, f.bg);
-      roundRect(ctx, at.x - boxW / 2, at.y - pad * 0.7, boxW, mm.height + pad * 1.4, (f.radius || 0.03) * W);
+      roundRect(ctx, at.x - boxW / 2, at.y - pad * 0.7, boxW, boxH, (f.radius || 0.03) * W);
       ctx.fill();
     }
-    if (bgOnly) return;
+    if (bgOnly || empty) return;
 
     ctx.save();
     ctx.textAlign = f.align || 'center';

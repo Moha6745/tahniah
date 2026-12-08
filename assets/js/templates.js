@@ -45,6 +45,9 @@ const FONTS = {
   lemonada:{ id: 'lemonada',label: 'ناعم',   stack: '"Lemonada", "Tajawal", sans-serif' },
   rakkas:  { id: 'rakkas',  label: 'ديواني عريض', stack: '"Rakkas", "Aref Ruqaa", serif' },
   nastaliq:{ id: 'nastaliq',label: 'فارسي',  stack: '"Gulzar", "Noto Nastaliq Urdu", serif' },
+  katibeh: { id: 'katibeh', label: 'ديواني ممتد', stack: '"Katibeh", "Aref Ruqaa", serif' },
+  mirza:   { id: 'mirza',   label: 'فارسي ناعم', stack: '"Mirza", "Amiri", serif' },
+  light:   { id: 'light',   label: 'خفيف',   stack: '"Almarai", "Tajawal", sans-serif' },
 };
 
 /** ألوان جاهزة لشريط التنسيق (إضافة إلى ألوان الثيم). */
@@ -175,11 +178,11 @@ const TEMPLATES = {
     background: 'plain', motif: 'none', frame: false, theme: 'rose', photoMode: 'full', group: 'newborn',
     messages: ['اللهم أنبتها نباتًا حسنًا وبارك لنا فيها واجعلها قُرّة عينٍ لنا'],
     fields: [
-      field({ id: 'intro', text: 'الحمدلله\nعلى جميل ما رزقنا وعظيم ما وهبنا\nوجعل لنا من عطائه نصيبًا يملأ قلوبنا فرحًا', y: 17.4, size: 0.027, color: '#978a6f', w: 84, line: 1.9 }),
-      field({ id: 'occasion', text: 'رزقنا الله بمولودتنا', y: 28.6, size: 0.029, weight: '500', color: '#978a6f', w: 70, line: 1.7 }),
-      field({ id: 'name', text: '', placeholder: 'اسم المولودة', y: 39.5, size: 0.1, font: 'ruqaa', weight: '700', color: '#d9879e', w: 76, line: 1.3 }),
-      field({ id: 'father', text: '', placeholder: 'بنت فلان', y: 52.2, size: 0.025, color: '#cf8295', w: 60, line: 1.6 }),
-      field({ id: 'wish', text: 'اللهم أنبتها نباتًا حسنًا وبارك لنا فيها\nواجعلها قُرّة عينٍ لنا', y: 65, size: 0.027, color: '#978a6f', w: 82, line: 1.9 }),
+      field({ id: 'intro', text: 'الحمدلله\nعلى جميل ما رزقنا وعظيم ما وهبنا\nوجعل لنا من عطائه نصيبًا يملأ قلوبنا فرحًا', y: 17.4, size: 0.027, font: 'light', color: '#978a6f', w: 84, line: 1.9 }),
+      field({ id: 'occasion', text: 'رزقنا الله بمولودتنا', y: 28.6, size: 0.029, font: 'light', weight: '700', color: '#978a6f', w: 70, line: 1.7 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المولودة', y: 36, size: 0.175, font: 'katibeh', color: '#d9879e', w: 80, line: 1.25 }),
+      field({ id: 'father', text: '', placeholder: 'بنت فلان', y: 52.2, size: 0.025, font: 'light', color: '#cf8295', w: 60, line: 1.6 }),
+      field({ id: 'wish', text: 'اللهم أنبتها نباتًا حسنًا وبارك لنا فيها\nواجعلها قُرّة عينٍ لنا', y: 65, size: 0.027, font: 'light', color: '#978a6f', w: 82, line: 1.9 }),
     ],
   },
 
