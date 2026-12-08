@@ -10,7 +10,9 @@
   const el = {
     start: $('#start'),
     editor: $('#editor'),
-    templateSelect: $('#templateSelect'),
+    occasionSelect: $('#occasionSelect'),
+    variants: $('#variants'),
+    newTemplate: $('#newTemplate'),
     templateNote: $('#templateNote'),
     thumb: $('#thumb'),
     startBtn: $('#startBtn'),
@@ -52,7 +54,9 @@
     brand: 'اسم الجهة', title: 'العنوان', blessing: 'الدعاء', sender: 'المُرسِل',
     relation: 'صفة المُهنَّأ', name: 'الاسم', occasion: 'المناسبة', footer: 'التذييل',
     eyebrow: 'الترويسة', divider: 'الفاصل', to: 'كلمة «إلى»', message: 'نص التهنئة',
-    signoff: 'الخاتمة', father: 'اسم الوالد', wish: 'الدعاء',
+    signoff: 'الخاتمة', father: 'اسم الوالد', wish: 'الدعاء', verse: 'البيت الشعري',
+    announce: 'نص الإعلان', date: 'التاريخ', intro: 'المقدّمة', bride: 'اسم العروس',
+    brideOf: 'نسب العروس', groom: 'اسم العريس', groomOf: 'نسب العريس', and: 'كلمة «على»',
   };
 
   const STORE_KEY = 'tahniah:v1';
@@ -80,7 +84,7 @@
   }
 
   function writeJSON(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* تصفّح خاص */ }
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
   }
 
   /** قوالب المستخدم المحفوظة تُسجَّل مع القوالب المدمجة عند الإقلاع. */
@@ -204,26 +208,96 @@
 
   /* ───────────────── شاشة الاختيار ───────────────── */
 
-  function buildTemplateSelect() {
-    el.templateSelect.innerHTML = '';
-    const groups = [
-      ['قوالبي', MY_TEMPLATE_IDS],
-      ['القوالب الجاهزة', READY_TEMPLATE_IDS],
-    ];
-    for (const [label, ids] of groups) {
-      if (!ids.length) continue;
-      const g = document.createElement('optgroup');
-      g.label = label;
-      for (const id of ids) {
-        if (!TEMPLATES[id]) continue;
-        const opt = document.createElement('option');
-        opt.value = id;
-        opt.textContent = TEMPLATES[id].label;
-        g.appendChild(opt);
-      }
-      el.templateSelect.appendChild(g);
+  let currentGroup = groupOf(state.template);
+
+  /** المناسبات فقط في القائمة المنسدلة؛ النماذج تُعرض تحتها. */
+  function buildOccasionSelect() {
+    el.occasionSelect.innerHTML = '';
+    for (const g of GROUPS) {
+      if (!g.ids.length) continue;
+      const opt = document.createElement('option');
+      opt.value = g.id;
+      opt.textContent = g.ids.length > 1 ? `${g.label} — ${g.ids.length} نماذج` : g.label;
+      el.occasionSelect.appendChild(opt);
     }
-    el.templateSelect.value = state.template;
+    if (!groupById(currentGroup).ids.length) currentGroup = GROUPS.find((g) => g.ids.length).id;
+    el.occasionSelect.value = currentGroup;
+  }
+
+  /** لوحة مؤقتة تُرسم عليها البطاقة بحجمها ثم تُصغَّر إلى مربّع النموذج. */
+  const miniCanvas = document.createElement('canvas');
+
+  function miniState(id) {
+    const tpl = TEMPLATES[id];
+    return {
+      template: id,
+      theme: state.themeTouched && !tpl.image ? state.theme : tpl.theme,
+      size: tpl.size || state.size,
+      fields: applyDiffs(id, (readStore().edits || {})[id]),
+      pattern: state.pattern, motif: state.motif, photo: null,
+    };
+  }
+
+  function buildVariants() {
+    el.variants.innerHTML = '';
+    const saved = readJSON(MINE_KEY) || {};
+    for (const id of groupById(currentGroup).ids) {
+      const tpl = TEMPLATES[id];
+      if (!tpl) continue;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'variant';
+      card.dataset.id = id;
+      card.setAttribute('aria-pressed', String(id === state.template));
+
+      const cv = document.createElement('canvas');
+      cv.className = 'variant__thumb';
+      card.appendChild(cv);
+
+      const name = document.createElement('span');
+      name.className = 'variant__name';
+      name.textContent = tpl.label;
+      card.appendChild(name);
+
+      if (saved[id] || tpl.image) {
+        const tag = document.createElement('span');
+        tag.className = 'variant__tag';
+        tag.textContent = saved[id] ? 'مضاف' : 'خلفية جاهزة';
+        card.appendChild(tag);
+      }
+
+      card.addEventListener('click', () => {
+        if (state.template === id) { showView('editor'); return; }
+        selectTemplate(id);
+        syncControls();
+        paintVariants();
+        drawThumb();
+        saveStore();
+      });
+      el.variants.appendChild(card);
+    }
+    paintVariants();
+  }
+
+  /** يرسم مصغّرات النماذج ويبرز المختار منها. */
+  function paintVariants() {
+    for (const card of el.variants.children) {
+      const id = card.dataset.id;
+      card.setAttribute('aria-pressed', String(id === state.template));
+      const cv = card.querySelector('canvas');
+      const st = miniState(id);
+      const size = SIZES[st.size] || SIZES.portrait;
+      CardRenderer.render(miniCanvas, st);
+      const w = 150;
+      const h = Math.round((w * size.h) / size.w);
+      cv.width = w * 2;
+      cv.height = h * 2;
+      cv.style.width = `${w}px`;
+      cv.style.height = `${h}px`;
+      const ctx = cv.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(miniCanvas, 0, 0, cv.width, cv.height);
+    }
   }
 
   /** معاينة مصغّرة للقالب المختار بإعداداته الحالية. */
@@ -233,12 +307,14 @@
     el.thumb.style.width = `${width}px`;
     el.thumb.style.height = `${Math.round((width * size.h) / size.w)}px`;
     CardRenderer.render(el.thumb, state);
-    const mine = MY_TEMPLATE_IDS.includes(state.template);
     const saved = readJSON(MINE_KEY) || {};
+    const tpl = TEMPLATES[state.template];
     el.deleteTemplate.hidden = !saved[state.template];
-    el.templateNote.textContent = mine
-      ? 'من قوالبك — تنسيق ثابت جاهز، تكتب فيه الأسماء فقط.'
-      : 'قالب جاهز — يمكنك تعديل نصوصه وحفظه في قوالبك.';
+    el.templateNote.textContent = saved[state.template]
+      ? 'قالب أضفته بنفسك — حرّك صناديقه واكتب فيها كما تشاء.'
+      : tpl.image
+        ? 'خلفية جاهزة بتنسيق ثابت — تكتب في خاناتها فقط.'
+        : 'قالب مرسوم — يمكنك تغيير ألوانه ونصوصه وحفظه في قوالبك.';
   }
 
   function showView(name) {
@@ -250,7 +326,9 @@
       refresh();
     } else {
       if (location.hash) history.replaceState(null, '', location.pathname);
-      buildTemplateSelect();
+      currentGroup = groupOf(state.template);
+      buildOccasionSelect();
+      buildVariants();
       syncControls();
       drawThumb();
     }
@@ -314,7 +392,6 @@
     el.pattern.checked = state.pattern;
     el.motif.checked = state.motif;
     el.photoClear.hidden = !state.photo;
-    el.templateSelect.value = state.template;
     document.documentElement.style.setProperty('--card-accent', THEMES[state.theme].accent);
   }
 
@@ -580,24 +657,95 @@
       label,
       eyebrow: src.eyebrow,
       title: src.title,
+      image: src.image,
+      absolute: src.absolute,
+      size: src.size,
       background: src.background,
       motif: src.motif,
       frame: src.frame,
       photoMode: src.photoMode,
       theme: state.theme,
+      group: src.group,
       messages: src.messages,
       fields: state.fields.map((f) => Object.assign({}, f)),
     };
-    const saved = readJSON(MINE_KEY) || {};
-    saved[def.id] = def;
-    writeJSON(MINE_KEY, saved);
+    if (!storeMyTemplate(def)) return;
     registerTemplate(def);
     state.template = def.id;
+    currentGroup = def.group;
     el.saveName.value = '';
     el.editorTitle.textContent = label;
-    buildTemplateSelect();
     syncHash();
     toast(`حُفظ القالب «${label}» في قوالبك`);
+  }
+
+  /** يحفظ قالب المستخدم ويشرح سبب الفشل إن امتلأت مساحة المتصفّح. */
+  function storeMyTemplate(def) {
+    const saved = readJSON(MINE_KEY) || {};
+    saved[def.id] = def;
+    if (writeJSON(MINE_KEY, saved)) return true;
+    toast('مساحة المتصفّح ممتلئة — احذف قالبًا من قوالبك ثم أعد المحاولة');
+    return false;
+  }
+
+  /**
+   * الصناديق الأولى لقالب يرفعه المستخدم: فارغة كلها فلا تُرسم على الصورة
+   * حتى يكتب فيها، وبهذا لا تصطدم بنصٍّ مكتوب أصلًا على التصميم.
+   */
+  function starterFields() {
+    return [
+      field({ id: 'sender', text: '', placeholder: 'نص المُرسِل', y: 30, size: 0.032, w: 78, line: 1.8 }),
+      field({ id: 'name', text: '', placeholder: 'الاسم', y: 45, size: 0.05, font: 'kufi', weight: '700', color: 'accent', line: 1.35 }),
+      field({ id: 'occasion', text: '', placeholder: 'المناسبة', y: 58, size: 0.032, w: 78, line: 1.7 }),
+      field({ id: 'wish', text: '', placeholder: 'الدعاء', y: 68, size: 0.03, w: 78, line: 1.8 }),
+    ];
+  }
+
+  /** اسم مقروء للقالب المرفوع: اسم الملف إن صلح، وإلا ترقيم تلقائي. */
+  function uploadLabel(file) {
+    const raw = (file.name || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40);
+    if (raw.length >= 3 && !/^\d+$/.test(raw)) return raw;
+    const mine = Object.values(readJSON(MINE_KEY) || {}).filter((t) => /^قالبي /.test(t.label || ''));
+    return `قالبي ${mine.length + 1}`;
+  }
+
+  /** إضافة قالب من صورة يرفعها المستخدم، ثم فتحه للتحرير مباشرة. */
+  function addOwnTemplate(file) {
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(img.src);
+      const w = Math.min(900, img.naturalWidth);
+      const h = Math.max(1, Math.round((img.naturalHeight * w) / img.naturalWidth));
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      let data;
+      try { data = cv.toDataURL('image/jpeg', 0.85); } catch { toast('تعذّر قراءة الصورة'); return; }
+      const ratio = h / w;
+      const size = ratio > 1.45 ? 'story' : ratio > 1.1 ? 'portrait' : 'square';
+      const label = uploadLabel(file);
+      const def = {
+        id: `my-${Date.now().toString(36)}`,
+        label, eyebrow: '', title: 'تهنئة',
+        image: data, absolute: true, size,
+        background: 'plain', motif: 'none', frame: false,
+        theme: 'ivory', photoMode: 'full', group: 'mine',
+        messages: [''], fields: starterFields(),
+      };
+      if (!storeMyTemplate(def)) return;
+      registerTemplate(def);
+      currentGroup = 'mine';
+      selectTemplate(def.id, true);
+      buildOccasionSelect();
+      buildVariants();
+      CardRenderer.preload(() => { paintVariants(); drawThumb(); if (!el.editor.hidden) scheduleDraw(); });
+      showView('editor');
+      toast('أُضيف القالب — اسحب الصناديق إلى أماكنها واكتب فيها');
+    };
+    img.onerror = () => toast('تعذّر فتح الصورة');
+    img.src = URL.createObjectURL(file);
   }
 
   function deleteMyTemplate() {
@@ -607,12 +755,12 @@
     const label = saved[id].label;
     delete saved[id];
     writeJSON(MINE_KEY, saved);
-    delete TEMPLATES[id];
-    const i = MY_TEMPLATE_IDS.indexOf(id);
-    if (i > -1) MY_TEMPLATE_IDS.splice(i, 1);
+    unregisterTemplate(id);
     forgetTemplate(id);
-    selectTemplate(MY_TEMPLATE_IDS[0] || READY_TEMPLATE_IDS[0]);
-    buildTemplateSelect();
+    currentGroup = groupById(currentGroup).ids.length ? currentGroup : GROUPS.find((g) => g.ids.length).id;
+    selectTemplate(groupById(currentGroup).ids[0] || TEMPLATE_ORDER[0]);
+    buildOccasionSelect();
+    buildVariants();
     syncControls();
     drawThumb();
     toast(`حُذف القالب «${label}»`);
@@ -713,11 +861,18 @@
   /* ───────────────── التهيئة ───────────────── */
 
   function bind() {
-    el.templateSelect.addEventListener('change', () => {
-      selectTemplate(el.templateSelect.value);
+    el.occasionSelect.addEventListener('change', () => {
+      currentGroup = el.occasionSelect.value;
+      const first = groupById(currentGroup).ids[0];
+      if (first) selectTemplate(first);
+      buildVariants();
       syncControls();
       drawThumb();
       saveStore();
+    });
+    el.newTemplate.addEventListener('change', () => {
+      addOwnTemplate(el.newTemplate.files[0]);
+      el.newTemplate.value = '';
     });
     el.startBtn.addEventListener('click', () => showView('editor'));
     el.back.addEventListener('click', () => showView('start'));
@@ -765,6 +920,7 @@
   const fromLink = !!(token && deserialize(token));
   if (!fromLink) restoreStore();
   if (TEMPLATES[state.template].size) state.size = TEMPLATES[state.template].size;
+  currentGroup = groupOf(state.template);
   buildThemes();
   buildSizes();
   buildToolbarStatics();
@@ -772,9 +928,16 @@
   showView(fromLink ? 'editor' : 'start');
 
   // الخطوط العربية تصل بعد أول رسمة؛ نعيد الرسم كي تظهر بقياساتها الصحيحة.
-  CardRenderer.preload(() => { drawThumb(); if (!el.editor.hidden) scheduleDraw(); });
+  CardRenderer.preload(() => {
+    drawThumb();
+    if (el.editor.hidden) paintVariants(); else scheduleDraw();
+  });
 
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => { drawThumb(); if (!el.editor.hidden) { scheduleDraw(); placeBoxes(); } });
+    document.fonts.ready.then(() => {
+      drawThumb();
+      if (el.editor.hidden) paintVariants();
+      else { scheduleDraw(); placeBoxes(); }
+    });
   }
 })();

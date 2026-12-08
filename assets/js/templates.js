@@ -39,6 +39,12 @@ const FONTS = {
   modern:  { id: 'modern',  label: 'حديث',   stack: '"Tajawal", "Segoe UI", Tahoma, sans-serif' },
   cairo:   { id: 'cairo',   label: 'عريض',   stack: '"Cairo", "Tajawal", sans-serif' },
   ruqaa:   { id: 'ruqaa',   label: 'رقعة',   stack: '"Aref Ruqaa", "Amiri", serif' },
+  ink:     { id: 'ink',     label: 'رقعة حبرية', stack: '"Aref Ruqaa Ink", "Aref Ruqaa", serif' },
+  messiri: { id: 'messiri', label: 'أنيق',   stack: '"El Messiri", "Tajawal", sans-serif' },
+  naskhCl: { id: 'naskhCl', label: 'نسخ كلاسيكي', stack: '"Scheherazade New", "Amiri", serif' },
+  lemonada:{ id: 'lemonada',label: 'ناعم',   stack: '"Lemonada", "Tajawal", sans-serif' },
+  rakkas:  { id: 'rakkas',  label: 'ديواني عريض', stack: '"Rakkas", "Aref Ruqaa", serif' },
+  nastaliq:{ id: 'nastaliq',label: 'فارسي',  stack: '"Gulzar", "Noto Nastaliq Urdu", serif' },
 };
 
 /** ألوان جاهزة لشريط التنسيق (إضافة إلى ألوان الثيم). */
@@ -128,6 +134,52 @@ const TEMPLATES = {
       field({ id: 'name', text: '', placeholder: 'اسم المُهنَّأ', y: 50.5, size: 0.034, font: 'kufi', weight: '700', color: '#f3f1e9', w: 60, line: 1.6 }),
       field({ id: 'occasion', text: 'بمناسبة حصوله على درجة الدكتوراه', y: 60, size: 0.034, weight: '700', w: 80 }),
       field({ id: 'wish', text: 'سائلين المولى عز وجل أن يوفقه ويسدد خطاه', y: 67, size: 0.03, w: 76, line: 1.8 }),
+    ],
+  },
+
+  nikahFrame: {
+    id: 'nikahFrame', label: 'عقد قران — إطار مزخرف', eyebrow: 'تهنئة بعقد القران', title: 'تهنئة',
+    image: 'assets/templates/nikah-frame.jpg', absolute: true, size: 'story',
+    background: 'plain', motif: 'none', frame: false, theme: 'ivory', photoMode: 'full', group: 'nikah',
+    messages: ['اللهم اجعله ميثاقاً سعيداً مباركاً محفوفاً بالمودّة والرحمة'],
+    fields: [
+      field({ id: 'verse', text: 'إنّ السرور إذا تشارك ضوعفت\nبسماته مع زمرة الأحبابِ', y: 24.5, size: 0.032, font: 'messiri', color: '#6b665e', w: 78, line: 2.1 }),
+      field({ id: 'announce', text: 'تم بحمد الله ونعمته عقد قراني', y: 47.8, size: 0.037, font: 'messiri', weight: '700', color: '#605b53', w: 80, line: 1.6 }),
+      field({ id: 'date', text: '', placeholder: 'الأربعاء | ٢ ديسمبر ٢٠٢٦', y: 52.4, size: 0.026, color: '#78726a', w: 70, line: 1.6 }),
+      field({ id: 'wish', text: 'اللهم اجعله ميثاقاً سعيداً مباركاً\nمحفوفاً بالمودّة والرحمة', y: 65.3, size: 0.032, font: 'messiri', color: '#6b665e', w: 76, line: 2 }),
+      field({ id: 'name', text: '', placeholder: 'اسم صاحب الدعوة', y: 77.4, size: 0.031, font: 'messiri', color: '#6b665e', w: 70, line: 1.6 }),
+    ],
+  },
+
+  nikahPaper: {
+    id: 'nikahPaper', label: 'عقد قران — ورقي بالورد', eyebrow: 'تهنئة بعقد القران', title: 'تهنئة',
+    image: 'assets/templates/nikah-paper.jpg', absolute: true, size: 'story',
+    background: 'plain', motif: 'none', frame: false, theme: 'blush', photoMode: 'full', group: 'nikah',
+    messages: ['بارك الله لهما وبارك عليهما وجمع بينهما في خير'],
+    fields: [
+      field({ id: 'intro', text: 'الحمدلله الذي بنعمته تتم الصالحات', y: 13.5, size: 0.028, font: 'naskhCl', color: '#96616a', w: 84, line: 1.7 }),
+      field({ id: 'announce', text: 'عُقد قران ابنتي', y: 17.8, size: 0.042, font: 'naskhCl', weight: '700', color: '#8e3f58', w: 80, line: 1.6 }),
+      field({ id: 'bride', text: '', placeholder: 'اسم العروس', y: 31.5, size: 0.105, font: 'ruqaa', weight: '700', color: '#8e3f58', w: 72, line: 1.25 }),
+      field({ id: 'brideOf', text: '', placeholder: 'بنت فلان الفلاني', y: 42.5, size: 0.025, font: 'naskhCl', color: '#96616a', w: 66, line: 1.6 }),
+      field({ id: 'and', text: 'على', y: 49.2, size: 0.027, font: 'naskhCl', color: '#96616a', w: 30, line: 1.6 }),
+      field({ id: 'groom', text: '', placeholder: 'اسم العريس', y: 56, size: 0.105, font: 'ruqaa', weight: '700', color: '#8e3f58', w: 72, line: 1.25 }),
+      field({ id: 'groomOf', text: '', placeholder: 'بن فلان الفلاني', y: 67, size: 0.025, font: 'naskhCl', color: '#96616a', w: 66, line: 1.6 }),
+      field({ id: 'wish', text: 'بارك الله لهما وبارك عليهما وجمع بينهما في خير', y: 80.5, size: 0.027, font: 'naskhCl', color: '#96616a', w: 86, line: 1.7 }),
+      field({ id: 'date', text: '', placeholder: '٢٦ - ٦ - ١٤٤٨هـ', y: 84.2, size: 0.023, font: 'naskhCl', color: '#a0767c', w: 60, line: 1.6 }),
+    ],
+  },
+
+  newbornPink: {
+    id: 'newbornPink', label: 'قدوم مولودة — زهور وردية', eyebrow: 'تهنئة بقدوم مولودة', title: 'تهنئة',
+    image: 'assets/templates/newborn-pink.jpg', absolute: true, size: 'story',
+    background: 'plain', motif: 'none', frame: false, theme: 'rose', photoMode: 'full', group: 'newborn',
+    messages: ['اللهم أنبتها نباتًا حسنًا وبارك لنا فيها واجعلها قُرّة عينٍ لنا'],
+    fields: [
+      field({ id: 'intro', text: 'الحمدلله\nعلى جميل ما رزقنا وعظيم ما وهبنا\nوجعل لنا من عطائه نصيبًا يملأ قلوبنا فرحًا', y: 17.4, size: 0.027, color: '#978a6f', w: 84, line: 1.9 }),
+      field({ id: 'occasion', text: 'رزقنا الله بمولودتنا', y: 28.6, size: 0.029, weight: '500', color: '#978a6f', w: 70, line: 1.7 }),
+      field({ id: 'name', text: '', placeholder: 'اسم المولودة', y: 39.5, size: 0.1, font: 'ruqaa', weight: '700', color: '#d9879e', w: 76, line: 1.3 }),
+      field({ id: 'father', text: '', placeholder: 'بنت فلان', y: 52.2, size: 0.025, color: '#cf8295', w: 60, line: 1.6 }),
+      field({ id: 'wish', text: 'اللهم أنبتها نباتًا حسنًا وبارك لنا فيها\nواجعلها قُرّة عينٍ لنا', y: 65, size: 0.027, color: '#978a6f', w: 82, line: 1.9 }),
     ],
   },
 
@@ -267,24 +319,69 @@ for (const t of Object.values(TEMPLATES)) {
   if (!t.photoMode) t.photoMode = 'full';
 }
 
-/** ترتيب ظهور القوالب في الواجهة. */
-const TEMPLATE_ORDER = [
-  'bishtNikah', 'newbornGreen', 'newbornRose', 'doctorate', 'wedding', 'engagement', 'eidFitr', 'eidAdha', 'ramadan', 'graduation',
-  'success', 'newborn', 'birthday', 'national', 'recovery', 'newhome', 'thanks', 'umrah',
+/**
+ * المناسبات: كل مناسبة خيار واحد في القائمة المنسدلة، وتحتها نماذجها.
+ * هكذا لا تتكرّر «عقد قران» أو «مولود» في القائمة مهما كثرت نماذجها.
+ */
+const GROUPS = [
+  { id: 'nikah',      label: 'عقد قران',       ids: ['bishtNikah', 'nikahFrame', 'nikahPaper'] },
+  { id: 'newborn',    label: 'قدوم مولود',     ids: ['newbornGreen', 'newbornRose', 'newbornPink', 'newborn'] },
+  { id: 'graduation', label: 'تخرّج ودكتوراه', ids: ['doctorate', 'graduation'] },
+  { id: 'wedding',    label: 'زواج وخطوبة',    ids: ['wedding', 'engagement'] },
+  { id: 'eid',        label: 'الأعياد ورمضان', ids: ['eidFitr', 'eidAdha', 'ramadan'] },
+  { id: 'success',    label: 'نجاح وترقية',    ids: ['success'] },
+  { id: 'birthday',   label: 'عيد ميلاد',      ids: ['birthday'] },
+  { id: 'national',   label: 'اليوم الوطني',   ids: ['national'] },
+  { id: 'recovery',   label: 'الشفاء',         ids: ['recovery'] },
+  { id: 'newhome',    label: 'بيت جديد',       ids: ['newhome'] },
+  { id: 'thanks',     label: 'شكر وتقدير',     ids: ['thanks'] },
+  { id: 'umrah',      label: 'حج وعمرة',       ids: ['umrah'] },
+  { id: 'mine',       label: 'قوالبي المضافة', ids: [] },
 ];
 
-/** القوالب المضافة من المستخدم (نماذجه الخاصة) مقابل القوالب الجاهزة. */
-const MY_TEMPLATE_IDS = ['bishtNikah', 'newbornGreen', 'newbornRose', 'doctorate'];
+/** ترتيب ظهور القوالب في الواجهة = ترتيب المناسبات ثم نماذجها. */
+const TEMPLATE_ORDER = GROUPS.reduce((all, g) => all.concat(g.ids), []);
+
+/** قوالب «مكاتفة» بخلفياتها الجاهزة، مقابل القوالب المرسومة بالشيفرة. */
+const MY_TEMPLATE_IDS = TEMPLATE_ORDER.filter((id) => TEMPLATES[id] && TEMPLATES[id].image);
 const READY_TEMPLATE_IDS = TEMPLATE_ORDER.filter((id) => !MY_TEMPLATE_IDS.includes(id));
 
-/** يضيف قالبًا محفوظًا من المستخدم إلى القوالب المتاحة. */
+/** المناسبة التي ينتمي إليها كل قالب. */
+for (const g of GROUPS) for (const id of g.ids) if (TEMPLATES[id]) TEMPLATES[id].group = g.id;
+
+function groupOf(id) {
+  return (TEMPLATES[id] && TEMPLATES[id].group) || 'mine';
+}
+
+function groupById(gid) {
+  return GROUPS.find((g) => g.id === gid) || GROUPS[GROUPS.length - 1];
+}
+
+/** يضيف قالبًا محفوظًا من المستخدم إلى القوالب المتاحة وإلى مناسبته. */
 function registerTemplate(def) {
   const t = Object.assign({ motif: 'none', frame: false, background: 'gradient', photoMode: 'full' }, def);
   t.fields = (def.fields || []).map((f) => field(f));
   t.messages = def.messages || [''];
+  t.group = groupById(def.group).id;
   TEMPLATES[t.id] = t;
+  const g = groupById(t.group);
+  if (!g.ids.includes(t.id)) g.ids.push(t.id);
+  if (!TEMPLATE_ORDER.includes(t.id)) TEMPLATE_ORDER.push(t.id);
   if (!MY_TEMPLATE_IDS.includes(t.id)) MY_TEMPLATE_IDS.push(t.id);
   return t;
+}
+
+/** يحذف قالب المستخدم من القوائم. */
+function unregisterTemplate(id) {
+  delete TEMPLATES[id];
+  for (const g of GROUPS) {
+    const i = g.ids.indexOf(id);
+    if (i > -1) g.ids.splice(i, 1);
+  }
+  for (const list of [TEMPLATE_ORDER, MY_TEMPLATE_IDS]) {
+    const i = list.indexOf(id);
+    if (i > -1) list.splice(i, 1);
+  }
 }
 
 /** نسخة عميقة من صناديق القالب، صالحة للتحرير. */

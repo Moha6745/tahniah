@@ -142,7 +142,10 @@ body {
 
 @media (max-width: 760px) {
   .sheet__grid { grid-template-columns: minmax(0, 1fr); }
-  .sheet__preview { order: -1; }
+  /* على الجوال تأتي المناسبة والنماذج أولًا، والمعاينة الكبيرة بعدها */
+  .sheet__preview { order: 1; }
+  #thumb { max-height: 46vh; width: auto !important; height: auto; }
+  .variant { width: 128px; }
 }
 
 /* ───────── المحرّر ───────── */
@@ -285,6 +288,64 @@ body {
 }
 
 .chip--sm { font-size: .85rem; }
+
+/* ───── معرض نماذج المناسبة ───── */
+
+.variants {
+  display: flex;
+  gap: .6rem;
+  overflow-x: auto;
+  padding: .15rem .15rem .4rem;
+  scrollbar-width: thin;
+}
+
+.variant {
+  flex: 0 0 auto;
+  position: relative;
+  display: grid;
+  gap: .35rem;
+  justify-items: center;
+  width: 150px;
+  padding: .4rem .4rem .5rem;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: border-color .15s, box-shadow .15s, transform .1s;
+}
+
+.variant:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+.variant[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.variant__thumb {
+  width: 100%;
+  border-radius: 9px;
+  background: var(--panel);
+  box-shadow: 0 1px 6px rgb(0 0 0 / .12);
+}
+
+.variant__name {
+  font-size: .78rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.variant__tag {
+  position: absolute;
+  top: .55rem;
+  inset-inline-end: .55rem;
+  font-size: .62rem;
+  padding: .1rem .38rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 85%, #000 0%);
+  color: var(--accent-ink);
+}
 
 .swatches { display: flex; flex-wrap: wrap; gap: .5rem; }
 
