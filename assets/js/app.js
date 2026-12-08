@@ -790,9 +790,10 @@
   }
 
   /** يضيف ملف خطّ من جهاز المستخدم ويطبّقه على الصندوق المحدَّد. */
-  function addUserFont(file) {
-    if (!file) return;
-    if (!window.FontFace) { toast('متصفّحك لا يدعم إضافة الخطوط'); return; }
+  function addUserFont(file, opts) {
+    const quiet = !!(opts && opts.quiet);
+    if (!file) return Promise.resolve(null);
+    if (!window.FontFace) { toast('متصفّحك لا يدعم إضافة الخطوط'); return Promise.resolve(null); }
     const label = (file.name || 'خطّي').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 40);
     const rec = { id: `user-${Date.now().toString(36)}`, label, family: `tahniah ${label}` };
     const known = matchDeviceFont(label);
@@ -801,20 +802,55 @@
       rec.weight = weightFromName(label);
       rec.boundTo = known.id;
     }
-    file.arrayBuffer().then((buffer) => {
+    return file.arrayBuffer().then((buffer) => {
       rec.buffer = buffer;
       return registerUserFont(rec)
         .then(() => fontTx('readwrite', (store) => store.put(rec, rec.id)).catch(() => {}))
         .then(() => {
-          buildFontSelect();
-          const f = selectedField();
-          if (f && f.type === 'text') patch({ font: known ? known.id : rec.id });
-          else scheduleDraw();
-          toast(known
-            ? `جاهز: «${known.label}» صار يعمل على هذا الجهاز`
-            : `أُضيف الخط «${label}» على هذا الجهاز`);
+          if (!quiet) {
+            buildFontSelect();
+            const f = selectedField();
+            if (f && f.type === 'text') patch({ font: known ? known.id : rec.id });
+            else scheduleDraw();
+            toast(known
+              ? `جاهز: «${known.label}» صار يعمل على هذا الجهاز`
+              : `أُضيف الخط «${label}» على هذا الجهاز`);
+          }
+          return { label: known ? known.label : label, id: known ? known.id : rec.id };
         });
-    }).catch(() => toast('تعذّر قراءة ملف الخط'));
+    }).catch(() => {
+      if (!quiet) toast('تعذّر قراءة ملف الخط');
+      return null;
+    });
+  }
+
+  /**
+   * عدّة ملفات دفعة واحدة: عائلة خطّ بأوزانها كلها، أو عدّة عائلات.
+   * تُضاف واحدًا تلو الآخر ثم تُحدَّث القائمة والرسم مرة واحدة في النهاية.
+   */
+  function addUserFonts(files) {
+    if (!files || !files.length) return;
+    if (files.length === 1) { addUserFont(files[0]); return; }
+    const names = [];
+    let count = 0;
+    files
+      .reduce((chain, file) => chain.then(() => addUserFont(file, { quiet: true }).then((r) => {
+        if (!r) return;
+        count++;
+        if (!names.includes(r.label)) names.push(r.label);
+      })), Promise.resolve())
+      .then(() => {
+        buildFontSelect();
+        renderToolbar();
+        ensureFonts();
+        scheduleDraw();
+        drawThumb();
+        if (el.editor.hidden) paintVariants();
+        if (!count) { toast('تعذّر قراءة ملفات الخطوط'); return; }
+        toast(names.length === 1
+          ? `جاهز: «${names[0]}» صار يعمل على هذا الجهاز`
+          : `أُضيف ${count} ملفًّا: ${names.join('، ')}`);
+      });
   }
 
   function deleteUserFont(id) {
@@ -1197,7 +1233,7 @@
       patch({ font: el.tbFont.value });
     });
     el.fontFile.addEventListener('change', () => {
-      addUserFont(el.fontFile.files[0]);
+      addUserFonts(Array.from(el.fontFile.files));
       el.fontFile.value = '';
     });
     el.tbFontDelete.addEventListener('click', () => {
