@@ -411,6 +411,20 @@
     renderToolbar();
     syncHash();
     scheduleDraw();
+    ensureFonts();
+  }
+
+  /**
+   * خطوط جوجل تُحمَّل عند أول استعمال، واللوحة قد تكون رُسمت قبل وصولها.
+   * نطلب خطوط الصناديق الحالية ثم نعيد الرسم كي تظهر بخطّها الصحيح.
+   */
+  function ensureFonts() {
+    if (!document.fonts || !document.fonts.load) return;
+    const W = dims().w;
+    const jobs = state.fields
+      .filter((f) => f.type === 'text')
+      .map((f) => document.fonts.load(CardRenderer.fontString(f, W), `${f.text || ''}تهنئة`).catch(() => {}));
+    if (jobs.length) Promise.all(jobs).then(() => { scheduleDraw(); placeBoxes(); });
   }
 
   /* ───────────────── المحرّر: الصناديق ───────────────── */
@@ -698,15 +712,49 @@
 
   /* ───────────────── المحرّر: شريط التنسيق ───────────────── */
 
-  function buildToolbarStatics() {
+  /**
+   * هل الخطّ مثبّت على الجهاز؟ نقيس عرض نصّ به ثم بالخطّ الاحتياطي؛
+   * تساوي العرضين يعني أن المتصفّح لم يجده فسقط إلى البديل.
+   */
+  let probeCtx = null;
+  function fontInstalled(name) {
+    if (!probeCtx) probeCtx = document.createElement('canvas').getContext('2d');
+    const text = 'تهنئة بعقد القران والمولود ١٢٣';
+    probeCtx.font = '44px monospace';
+    const base = probeCtx.measureText(text).width;
+    probeCtx.font = `44px "${name}", monospace`;
+    return Math.abs(probeCtx.measureText(text).width - base) > 0.5;
+  }
+
+  /** قائمة الخطوط: خطوط الموقع، ثم خطوط أوفيس التي تُؤخذ من الجهاز. */
+  function buildFontSelect() {
+    const current = el.tbFont.value;
     el.tbFont.innerHTML = '';
-    for (const f of Object.values(FONTS)) {
-      const opt = document.createElement('option');
-      opt.value = f.id;
-      opt.textContent = f.label;
-      opt.style.fontFamily = f.stack;
-      el.tbFont.appendChild(opt);
+    const all = Object.values(FONTS);
+    const groups = [
+      ['خطوط الموقع', all.filter((f) => !f.office)],
+      ['خطوط أوفيس وويندوز', all.filter((f) => f.office)],
+    ];
+    for (const [label, fonts] of groups) {
+      if (!fonts.length) continue;
+      const g = document.createElement('optgroup');
+      g.label = label;
+      for (const f of fonts) {
+        const opt = document.createElement('option');
+        opt.value = f.id;
+        const here = !f.office || fontInstalled(f.probe);
+        opt.textContent = here ? f.label : `${f.label} — بديل`;
+        opt.title = here ? f.label : 'غير مثبّت على هذا الجهاز، فيُستخدم خط مجاني قريب منه';
+        opt.style.fontFamily = f.stack;
+        g.appendChild(opt);
+      }
+      el.tbFont.appendChild(g);
     }
+    if (current) el.tbFont.value = current;
+  }
+
+  function buildToolbarStatics() {
+    buildFontSelect();
     el.tbAlign.querySelectorAll('button').forEach((b) => {
       b.addEventListener('click', () => patch({ align: b.dataset.align }));
     });
@@ -733,6 +781,7 @@
     const f = selectedField();
     if (!f) return;
     Object.assign(f, changes);
+    if (changes.font || changes.weight) ensureFonts();
     scheduleDraw();
     renderToolbar();
     syncHash();

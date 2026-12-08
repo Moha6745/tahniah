@@ -48,6 +48,25 @@ const FONTS = {
   katibeh: { id: 'katibeh', label: 'ديواني ممتد', stack: '"Katibeh", "Aref Ruqaa", serif' },
   mirza:   { id: 'mirza',   label: 'فارسي ناعم', stack: '"Mirza", "Amiri", serif' },
   light:   { id: 'light',   label: 'خفيف',   stack: '"Almarai", "Tajawal", sans-serif' },
+
+  /*
+   * خطوط أوفيس/ويندوز العربية. ملفّاتها مرخّصة مع النظام فلا يجوز رفعها
+   * مع الموقع، فنطلبها من الجهاز أولًا (local) ونضع بديلًا مجانيًا قريبًا
+   * منها يعمل على بقية الأجهزة. `office: true` ليُعرَف أصلها في القائمة،
+   * و`probe` اسم الخطّ الذي نفحص وجوده على الجهاز.
+   */
+  traditional: { id: 'traditional', label: 'العربي التقليدي', office: true, probe: 'Traditional Arabic', stack: '"Traditional Arabic", "Amiri", serif' },
+  simplified:  { id: 'simplified',  label: 'العربي المبسّط',  office: true, probe: 'Simplified Arabic',  stack: '"Simplified Arabic", "Noto Naskh Arabic", serif' },
+  typesetting: { id: 'typesetting', label: 'العربي للطباعة',  office: true, probe: 'Arabic Typesetting', stack: '"Arabic Typesetting", "Lateef", "Amiri", serif' },
+  andalus:     { id: 'andalus',     label: 'أندلس',          office: true, probe: 'Andalus',            stack: 'Andalus, "Scheherazade New", serif' },
+  majalla:     { id: 'majalla',     label: 'مجلّة',           office: true, probe: 'Sakkal Majalla',     stack: '"Sakkal Majalla", "Tajawal", sans-serif' },
+  aldhabi:     { id: 'aldhabi',     label: 'الذهبي (ديواني)', office: true, probe: 'Aldhabi',           stack: 'Aldhabi, "Katibeh", serif' },
+  urdu:        { id: 'urdu',        label: 'أردو للطباعة',    office: true, probe: 'Urdu Typesetting',  stack: '"Urdu Typesetting", "Gulzar", serif' },
+  segoe:       { id: 'segoe',       label: 'سيجو',           office: true, probe: 'Segoe UI',           stack: '"Segoe UI", "Noto Sans Arabic", sans-serif' },
+  calibri:     { id: 'calibri',     label: 'كاليبري',        office: true, probe: 'Calibri',            stack: 'Calibri, Carlito, "Noto Sans Arabic", sans-serif' },
+  tahoma:      { id: 'tahoma',      label: 'تاهوما',         office: true, probe: 'Tahoma',             stack: 'Tahoma, "Noto Sans Arabic", sans-serif' },
+  arial:       { id: 'arial',       label: 'أريال',          office: true, probe: 'Arial',              stack: 'Arial, "Noto Sans Arabic", sans-serif' },
+  times:       { id: 'times',       label: 'تايمز',          office: true, probe: 'Times New Roman',    stack: '"Times New Roman", "Noto Naskh Arabic", serif' },
 };
 
 /** ألوان جاهزة لشريط التنسيق (إضافة إلى ألوان الثيم). */
