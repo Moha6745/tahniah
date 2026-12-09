@@ -127,12 +127,41 @@ body {
 .sheet__preview {
   display: grid;
   gap: .5rem;
+  align-content: start;
   justify-items: center;
   padding: .9rem;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
+
+/* «المحفوظات»: قسم مستقل أسفل المعاينة، لا خيار في قائمة المناسبات */
+.saved {
+  width: 100%;
+  margin-block-start: .35rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--line);
+  display: grid;
+  gap: .4rem;
+}
+
+.saved__title {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 700;
+}
+
+.saved__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+
+.saved__foot .hint { margin: 0; flex: 1 1 10rem; }
+
+.variants--saved { flex-wrap: wrap; overflow-x: visible; }
 
 #thumb {
   display: block;

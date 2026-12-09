@@ -17,6 +17,8 @@
     thumb: $('#thumb'),
     startBtn: $('#startBtn'),
     deleteTemplate: $('#deleteTemplate'),
+    savedBox: $('#savedBox'),
+    savedList: $('#savedList'),
     back: $('#back'),
     editorTitle: $('#editorTitle'),
     canvas: $('#card'),
@@ -212,19 +214,27 @@
 
   /* ───────────────── شاشة الاختيار ───────────────── */
 
+  const OCCASIONS = () => GROUPS.filter((g) => g.id !== 'mine' && g.ids.length);
+
+  /** مناسبة القالب، و«المحفوظات» ليست مناسبة فنُبقي المختارة كما هي. */
+  function occasionOf(id) {
+    const g = groupOf(id);
+    return g === 'mine' ? currentGroup : g;
+  }
+
   let currentGroup = groupOf(state.template);
 
   /** المناسبات فقط في القائمة المنسدلة؛ النماذج تُعرض تحتها. */
   function buildOccasionSelect() {
     el.occasionSelect.innerHTML = '';
-    for (const g of GROUPS) {
-      if (!g.ids.length) continue;
+    for (const g of OCCASIONS()) {
       const opt = document.createElement('option');
       opt.value = g.id;
       opt.textContent = g.ids.length > 1 ? `${g.label} — ${g.ids.length} نماذج` : g.label;
       el.occasionSelect.appendChild(opt);
     }
-    if (!groupById(currentGroup).ids.length) currentGroup = GROUPS.find((g) => g.ids.length).id;
+    const list = OCCASIONS();
+    if (!list.some((g) => g.id === currentGroup)) currentGroup = list[0].id;
     el.occasionSelect.value = currentGroup;
   }
 
@@ -243,11 +253,26 @@
   }
 
   function buildVariants() {
-    el.variants.innerHTML = '';
     const saved = readJSON(MINE_KEY) || {};
+    el.variants.innerHTML = '';
     for (const id of groupById(currentGroup).ids) {
+      if (TEMPLATES[id]) el.variants.appendChild(variantCard(id, saved));
+    }
+    buildSaved(saved);
+    paintVariants();
+  }
+
+  /** «المحفوظات» معرض مستقل أسفل المعاينة، خارج قائمة المناسبات. */
+  function buildSaved(saved) {
+    const ids = groupById('mine').ids.filter((id) => TEMPLATES[id]);
+    el.savedList.innerHTML = '';
+    el.savedBox.hidden = !ids.length;
+    for (const id of ids) el.savedList.appendChild(variantCard(id, saved));
+  }
+
+  /** بطاقة نموذج داخل معرض: مصغّرة واسم ووسم. */
+  function variantCard(id, saved) {
       const tpl = TEMPLATES[id];
-      if (!tpl) continue;
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'variant';
@@ -266,7 +291,7 @@
       if (saved[id] || tpl.image) {
         const tag = document.createElement('span');
         tag.className = 'variant__tag';
-        tag.textContent = saved[id] ? 'مضاف' : 'خلفية جاهزة';
+        tag.textContent = saved[id] ? 'محفوظة' : 'خلفية جاهزة';
         card.appendChild(tag);
       }
 
@@ -278,21 +303,19 @@
         drawThumb();
         saveStore();
       });
-      el.variants.appendChild(card);
-    }
-    paintVariants();
+      return card;
   }
 
   /** يرسم مصغّرات النماذج ويبرز المختار منها. */
   function paintVariants() {
-    for (const card of el.variants.children) {
+    for (const card of [...el.variants.children, ...el.savedList.children]) {
       const id = card.dataset.id;
       card.setAttribute('aria-pressed', String(id === state.template));
       const cv = card.querySelector('canvas');
       const st = miniState(id);
       const size = SIZES[st.size] || SIZES.portrait;
       CardRenderer.render(miniCanvas, st);
-      const w = 150;
+      const w = card.parentElement === el.savedList ? 112 : 150;
       const h = Math.round((w * size.h) / size.w);
       cv.width = w * 2;
       cv.height = h * 2;
@@ -331,7 +354,7 @@
       refresh();
     } else {
       if (location.hash) history.replaceState(null, '', location.pathname);
-      currentGroup = groupOf(state.template);
+      currentGroup = occasionOf(state.template);
       buildOccasionSelect();
       buildVariants();
       syncControls();
@@ -1052,7 +1075,6 @@
     if (!storeMyTemplate(def)) return;
     registerTemplate(def);
     state.template = def.id;
-    currentGroup = 'mine';
     el.saveName.value = '';
     el.editorTitle.textContent = label;
     dirty = false;
@@ -1134,7 +1156,6 @@
       };
       if (!storeMyTemplate(def)) return;
       registerTemplate(def);
-      currentGroup = 'mine';
       selectTemplate(def.id);
       buildOccasionSelect();
       buildVariants();
@@ -1154,7 +1175,6 @@
     delete saved[id];
     writeJSON(MINE_KEY, saved);
     unregisterTemplate(id);
-    currentGroup = groupById(currentGroup).ids.length ? currentGroup : GROUPS.find((g) => g.ids.length).id;
     selectTemplate(groupById(currentGroup).ids[0] || TEMPLATE_ORDER[0]);
     buildOccasionSelect();
     buildVariants();
@@ -1363,7 +1383,7 @@
   const fromLink = !!(token && deserialize(token));
   if (!fromLink) restoreStore();
   if (TEMPLATES[state.template].size) state.size = TEMPLATES[state.template].size;
-  currentGroup = groupOf(state.template);
+  currentGroup = occasionOf(state.template);
   buildThemes();
   buildSizes();
   buildToolbarStatics();

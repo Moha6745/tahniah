@@ -74,13 +74,21 @@
 
             <div class="row row--end">
               <button type="button" id="startBtn" class="btn btn--primary btn--block">إنشاء البطاقة ←</button>
-              <button type="button" id="deleteTemplate" class="btn btn--danger btn--sm" hidden>حذف من المحفوظات</button>
             </div>
           </div>
 
           <div class="sheet__preview">
             <canvas id="thumb" width="540" height="675" role="img" aria-label="معاينة القالب"></canvas>
             <span class="dims">معاينة مصغّرة</span>
+
+            <section class="saved" id="savedBox" aria-label="المحفوظات" hidden>
+              <h2 class="saved__title">المحفوظات</h2>
+              <div class="variants variants--saved" id="savedList"></div>
+              <div class="saved__foot">
+                <p class="hint">بطاقاتك المحفوظة وقوالبك المرفوعة — اضغط البطاقة لفتحها والتعديل عليها.</p>
+                <button type="button" id="deleteTemplate" class="btn btn--danger btn--sm" hidden>حذف من المحفوظات</button>
+              </div>
+            </section>
           </div>
         </div>
       </div>
