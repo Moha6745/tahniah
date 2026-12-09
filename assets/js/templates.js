@@ -377,7 +377,7 @@ const GROUPS = [
   { id: 'newhome',    label: 'بيت جديد',       ids: ['newhome'] },
   { id: 'thanks',     label: 'شكر وتقدير',     ids: ['thanks'] },
   { id: 'umrah',      label: 'حج وعمرة',       ids: ['umrah'] },
-  { id: 'mine',       label: 'قوالبي المضافة', ids: [] },
+  { id: 'mine',       label: 'المحفوظات',  ids: [] },
 ];
 
 /** ترتيب ظهور القوالب في الواجهة = ترتيب المناسبات ثم نماذجها. */

@@ -160,6 +160,12 @@ body {
 }
 
 .editor__head,
+.save-state {
+  font-size: .82rem;
+  color: var(--accent, #b08b3f);
+  white-space: nowrap;
+}
+
 .editor__colors {
   width: 100%;
   display: flex;
@@ -511,6 +517,31 @@ body {
 .fbox.is-selected .fbox__grip { opacity: 1; }
 
 .fbox__grip:active { cursor: grabbing; }
+
+.fbox__kill {
+  position: absolute;
+  inset-block-start: -11px;
+  inset-inline-end: -11px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-elev);
+  color: #c0392b;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .12s, background .12s, color .12s;
+}
+
+.fbox__kill::before { content: "✕"; font-size: .72rem; line-height: 1; }
+
+.fbox:hover .fbox__kill,
+.fbox.is-selected .fbox__kill { opacity: 1; }
+
+.fbox__kill:hover { background: #c0392b; color: #fff; border-color: #c0392b; }
 
 /* ───────── شريط التنسيق ───────── */
 

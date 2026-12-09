@@ -74,7 +74,7 @@
 
             <div class="row row--end">
               <button type="button" id="startBtn" class="btn btn--primary btn--block">إنشاء البطاقة ←</button>
-              <button type="button" id="deleteTemplate" class="btn btn--danger btn--sm" hidden>حذف القالب من قوالبي</button>
+              <button type="button" id="deleteTemplate" class="btn btn--danger btn--sm" hidden>حذف من المحفوظات</button>
             </div>
           </div>
 
@@ -146,8 +146,10 @@
         <span class="row">
           <button type="button" id="addBox" class="btn btn--sm">+ صندوق نص</button>
           <button type="button" id="reset" class="btn btn--ghost btn--sm">إعادة القالب كما كان</button>
-          <input type="text" id="saveName" class="input input--tiny" placeholder="اسم القالب" maxlength="40">
-          <button type="button" id="saveTemplate" class="btn btn--sm">حفظ في قوالبي</button>
+          <span class="save-state" id="saveState" hidden></span>
+          <input type="text" id="saveName" class="input input--tiny" placeholder="اسم البطاقة" maxlength="40">
+          <button type="button" id="saveCopy" class="btn btn--sm" hidden>حفظ نسخة جديدة</button>
+          <button type="button" id="saveTemplate" class="btn btn--primary btn--sm">حفظ في المحفوظات</button>
         </span>
       </div>
     </section>

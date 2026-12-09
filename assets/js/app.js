@@ -31,6 +31,8 @@
     reset: $('#reset'),
     saveName: $('#saveName'),
     saveTemplate: $('#saveTemplate'),
+    saveCopy: $('#saveCopy'),
+    saveState: $('#saveState'),
     download: $('#download'),
     copyImage: $('#copyImage'),
     copyLink: $('#copyLink'),
@@ -95,20 +97,22 @@
   /** قوالب المستخدم المحفوظة تُسجَّل مع القوالب المدمجة عند الإقلاع. */
   function loadMyTemplates() {
     const saved = readJSON(MINE_KEY) || {};
-    for (const def of Object.values(saved)) registerTemplate(def);
+    for (const def of Object.values(saved)) registerTemplate(Object.assign({}, def, { group: 'mine' }));
   }
 
   function readStore() { return readJSON(STORE_KEY) || {}; }
 
-  /** يحفظ تعديلات كل قالب على حدة، فتعود كما تركتها عند اختياره مجددًا. */
+  /**
+   * يحفظ الاختيار والإعدادات فقط — لا نصوص البطاقة.
+   * تعديلات البطاقة لا تُحفظ تلقائيًا؛ تُحفظ بزرّ «حفظ في المحفوظات».
+   */
   function saveStore() {
     const store = readStore();
     Object.assign(store, {
       template: state.template, theme: state.theme, themeTouched: state.themeTouched,
       size: state.size, pattern: state.pattern, motif: state.motif,
     });
-    store.edits = store.edits || {};
-    store.edits[state.template] = fieldDiffs(state.template, state.fields);
+    delete store.edits;                       // من نسخة قديمة كانت تحفظ تلقائيًا
     writeJSON(STORE_KEY, store);
   }
 
@@ -121,14 +125,8 @@
     state.size = SIZES[store.size] ? store.size : 'portrait';
     state.pattern = store.pattern !== false;
     state.motif = store.motif !== false;
-    state.fields = applyDiffs(state.template, (store.edits || {})[state.template]);
+    state.fields = cloneFields(state.template);
     return true;
-  }
-
-  function forgetTemplate(id) {
-    const store = readStore();
-    if (store.edits) delete store.edits[id];
-    writeJSON(STORE_KEY, store);
   }
 
   /* ───────────────── فروق الصناديق (للحفظ والرابط) ───────────────── */
@@ -207,8 +205,9 @@
    * الحفظ المحلي فقط؛ لا نكتب الرابط تلقائيًا كي تبدأ كل زيارة من شاشة
    * الاختيار، ويبقى الرابط ذا المحتوى خاصًّا بمن شاركته معه.
    */
-  function syncHash() {
-    saveStore();
+  /** كل تغيير على البطاقة يرفع علم «غير محفوظ»؛ الحفظ بالزرّ وحده. */
+  function markDirty() {
+    if (!dirty) { dirty = true; renderSaveState(); }
   }
 
   /* ───────────────── شاشة الاختيار ───────────────── */
@@ -238,7 +237,7 @@
       template: id,
       theme: state.themeTouched && !tpl.image ? state.theme : tpl.theme,
       size: tpl.size || state.size,
-      fields: applyDiffs(id, (readStore().edits || {})[id]),
+      fields: cloneFields(id),
       pattern: state.pattern, motif: state.motif, photo: null,
     };
   }
@@ -316,10 +315,10 @@
     const tpl = TEMPLATES[state.template];
     el.deleteTemplate.hidden = !saved[state.template];
     el.templateNote.textContent = saved[state.template]
-      ? 'قالب أضفته بنفسك — حرّك صناديقه واكتب فيها كما تشاء.'
+      ? 'بطاقة محفوظة — افتحها، عدّل فيها، ثم احفظ التعديلات.'
       : tpl.image
         ? 'خلفية جاهزة بتنسيق ثابت — تكتب في خاناتها فقط.'
-        : 'قالب مرسوم — يمكنك تغيير ألوانه ونصوصه وحفظه في قوالبك.';
+        : 'قالب مرسوم — غيّر ألوانه ونصوصه ثم احفظه في المحفوظات.';
   }
 
   function showView(name) {
@@ -328,6 +327,7 @@
     el.editor.hidden = !editing;
     if (editing) {
       el.editorTitle.textContent = TEMPLATES[state.template].label;
+      renderSaveState();
       refresh();
     } else {
       if (location.hash) history.replaceState(null, '', location.pathname);
@@ -365,7 +365,7 @@
         scheduleDraw();
         drawThumb();
         saveStore();
-        syncHash();
+        markDirty();
       });
       el.themes.appendChild(b);
     }
@@ -408,10 +408,10 @@
     document.documentElement.style.setProperty('--card-accent', THEMES[state.theme].accent);
   }
 
-  function selectTemplate(id, fresh) {
+  function selectTemplate(id) {
     state.template = id;
-    if (fresh) forgetTemplate(id);
-    state.fields = applyDiffs(id, fresh ? null : (readStore().edits || {})[id]);
+    state.fields = cloneFields(id);           // القالب يُفتح كما هو، بلا تعديلات سابقة
+    dirty = false;
     if (!state.themeTouched) state.theme = TEMPLATES[id].theme;
     if (TEMPLATES[id].size) state.size = TEMPLATES[id].size;   // خلفية جاهزة بمقاس ثابت
     selectedId = null;
@@ -444,7 +444,6 @@
     syncControls();
     buildBoxes();
     renderToolbar();
-    syncHash();
     scheduleDraw();
     ensureFonts();
   }
@@ -493,6 +492,15 @@
     grip.addEventListener('pointerdown', (e) => startDrag(e, f));
     box.appendChild(grip);
 
+    const kill = document.createElement('button');
+    kill.type = 'button';
+    kill.className = 'fbox__kill';
+    kill.title = 'حذف هذا الصندوق';
+    kill.setAttribute('aria-label', `حذف ${LABELS[f.id] || 'الصندوق'}`);
+    kill.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); });
+    kill.addEventListener('click', (e) => { e.stopPropagation(); removeField(f.id); });
+    box.appendChild(kill);
+
     if (f.type === 'text') {
       const text = document.createElement('div');
       text.className = 'fbox__text';
@@ -501,7 +509,7 @@
       text.dir = 'rtl';
       text.dataset.ph = f.placeholder || 'اكتب هنا';
       text.textContent = f.text || '';
-      text.addEventListener('input', () => { f.text = text.innerText.replace(/\n$/, ''); scheduleDraw(); syncHash(); });
+      text.addEventListener('input', () => { f.text = text.innerText.replace(/\n$/, ''); scheduleDraw(); markDirty(); });
       text.addEventListener('focus', () => {
         editingId = f.id;
         select(f.id);
@@ -591,7 +599,7 @@
     const up = () => {
       e.target.removeEventListener('pointermove', move);
       e.target.removeEventListener('pointerup', up);
-      syncHash();
+      markDirty();
     };
     e.target.addEventListener('pointermove', move);
     e.target.addEventListener('pointerup', up);
@@ -895,7 +903,7 @@
     buildFontSelect();
     renderToolbar();
     scheduleDraw();
-    syncHash();
+    markDirty();
     toast(`حُذف الخط «${f.label}»`);
   }
 
@@ -980,7 +988,7 @@
     if (changes.font || changes.weight) ensureFonts();
     scheduleDraw();
     renderToolbar();
-    syncHash();
+    markDirty();
   }
 
   function addBox() {
@@ -991,29 +999,41 @@
     el.overlay.appendChild(makeBox(f));
     select(f.id);
     scheduleDraw();
+    markDirty();
     const node = el.overlay.querySelector(`[data-id="${f.id}"] .fbox__text`);
     if (node) node.focus();
   }
 
   function deleteBox() {
     const f = selectedField();
-    if (!f) return;
-    state.fields = state.fields.filter((x) => x.id !== f.id);
-    selectedId = null;
-    editingId = null;
+    if (f) removeField(f.id);
+  }
+
+  function removeField(id) {
+    state.fields = state.fields.filter((x) => x.id !== id);
+    if (selectedId === id) selectedId = null;
+    if (editingId === id) editingId = null;
     buildBoxes();
     renderToolbar();
     scheduleDraw();
-    syncHash();
+    markDirty();
   }
 
   /* ───────────────── قوالبي ───────────────── */
 
-  function saveAsTemplate() {
-    const label = (el.saveName.value || '').trim() || `${TEMPLATES[state.template].label} (نسخة)`;
+  const isSaved = (id) => !!(readJSON(MINE_KEY) || {})[id];
+
+  /**
+   * حفظ البطاقة في «المحفوظات». إن كانت المفتوحة بطاقةً محفوظة حُدِّثت في
+   * مكانها، و`asNew` يحفظها نسخة مستقلة بجانبها.
+   */
+  function saveCard(asNew) {
     const src = TEMPLATES[state.template];
+    const update = isSaved(state.template) && !asNew;
+    const typed = (el.saveName.value || '').trim();
+    const label = typed || (update ? src.label : `${src.label} (نسختي)`);
     const def = {
-      id: `my-${Date.now().toString(36)}`,
+      id: update ? state.template : `my-${Date.now().toString(36)}`,
       label,
       eyebrow: src.eyebrow,
       title: src.title,
@@ -1025,18 +1045,36 @@
       frame: src.frame,
       photoMode: src.photoMode,
       theme: state.theme,
-      group: src.group,
+      group: 'mine',
       messages: src.messages,
       fields: state.fields.map((f) => Object.assign({}, f)),
     };
     if (!storeMyTemplate(def)) return;
     registerTemplate(def);
     state.template = def.id;
-    currentGroup = def.group;
+    currentGroup = 'mine';
     el.saveName.value = '';
     el.editorTitle.textContent = label;
-    syncHash();
-    toast(`حُفظ القالب «${label}» في قوالبك`);
+    dirty = false;
+    renderSaveState();
+    drawThumb();
+    saveStore();
+    buildOccasionSelect();
+    buildVariants();
+    CardRenderer.preload(paintVariants);
+    toast(update
+      ? `حُدِّثت «${label}» في المحفوظات`
+      : `حُفظت «${label}» في المحفوظات — تجدها في «المحفوظات» بقائمة المناسبة`);
+  }
+
+  /** حال الحفظ أسفل المحرّر: اسم الزرّ، ونسخةٌ جديدة، وتنبيه التعديلات. */
+  function renderSaveState() {
+    const saved = isSaved(state.template);
+    el.saveTemplate.textContent = saved ? 'حفظ التعديلات' : 'حفظ في المحفوظات';
+    el.saveCopy.hidden = !saved;
+    el.saveName.placeholder = saved ? 'تغيير الاسم (اختياري)' : 'اسم البطاقة';
+    el.saveState.hidden = !dirty;
+    el.saveState.textContent = dirty ? '● تعديلات غير محفوظة' : '';
   }
 
   /** يحفظ قالب المستخدم ويشرح سبب الفشل إن امتلأت مساحة المتصفّح. */
@@ -1097,7 +1135,7 @@
       if (!storeMyTemplate(def)) return;
       registerTemplate(def);
       currentGroup = 'mine';
-      selectTemplate(def.id, true);
+      selectTemplate(def.id);
       buildOccasionSelect();
       buildVariants();
       CardRenderer.preload(() => { paintVariants(); drawThumb(); if (!el.editor.hidden) scheduleDraw(); });
@@ -1116,17 +1154,18 @@
     delete saved[id];
     writeJSON(MINE_KEY, saved);
     unregisterTemplate(id);
-    forgetTemplate(id);
     currentGroup = groupById(currentGroup).ids.length ? currentGroup : GROUPS.find((g) => g.ids.length).id;
     selectTemplate(groupById(currentGroup).ids[0] || TEMPLATE_ORDER[0]);
     buildOccasionSelect();
     buildVariants();
     syncControls();
     drawThumb();
-    toast(`حُذف القالب «${label}»`);
+    toast(`حُذفت «${label}» من المحفوظات`);
   }
 
   /* ───────────────── إجراءات ───────────────── */
+
+  let dirty = false;
 
   let toastTimer = 0;
   function toast(text) {
@@ -1235,7 +1274,16 @@
       el.newTemplate.value = '';
     });
     el.startBtn.addEventListener('click', () => showView('editor'));
-    el.back.addEventListener('click', () => showView('start'));
+    el.back.addEventListener('click', () => {
+      if (dirty && !confirm('لديك تعديلات غير محفوظة على هذه البطاقة. الرجوع يفقدها — أتريد الرجوع؟')) return;
+      dirty = false;
+      showView('start');
+    });
+    window.addEventListener('beforeunload', (e) => {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = '';
+    });
     el.deleteTemplate.addEventListener('click', deleteMyTemplate);
 
     el.pattern.addEventListener('change', () => { state.pattern = el.pattern.checked; drawThumb(); saveStore(); });
@@ -1250,8 +1298,9 @@
     });
 
     el.addBox.addEventListener('click', addBox);
-    el.reset.addEventListener('click', () => { selectTemplate(state.template, true); refresh(); });
-    el.saveTemplate.addEventListener('click', saveAsTemplate);
+    el.reset.addEventListener('click', () => { selectTemplate(state.template); refresh(); renderSaveState(); });
+    el.saveTemplate.addEventListener('click', () => saveCard(false));
+    el.saveCopy.addEventListener('click', () => saveCard(true));
     el.download.addEventListener('click', downloadPNG);
     el.copyImage.addEventListener('click', copyImage);
     el.copyLink.addEventListener('click', copyLink);
