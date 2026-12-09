@@ -159,7 +159,7 @@
   </footer>
 
   <!-- المحفوظات: أيقونة صغيرة في زاوية الشاشة تفتح لوحة البطاقات المحفوظة -->
-  <button type="button" class="fab" id="savedFab" aria-expanded="false" aria-controls="savedPop" title="المحفوظات" hidden>
+  <button type="button" class="fab" id="savedFab" aria-expanded="false" aria-controls="savedPop" title="المحفوظات">
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z"/>
     </svg>
@@ -172,7 +172,18 @@
       <button type="button" class="btn btn--icon" id="savedClose" title="إغلاق" aria-label="إغلاق">✕</button>
     </div>
     <div class="variants variants--saved" id="savedList"></div>
-    <p class="hint">اضغط البطاقة لفتحها والتعديل عليها، أو ✕ لحذفها.</p>
+    <p class="hint" id="savedHint">اضغط البطاقة لفتحها والتعديل عليها، أو ✕ لحذفها.</p>
+    <p class="hint" id="savedEmpty" hidden>
+      ما عندك بطاقات محفوظة على هذا الجهاز. المحفوظات تبقى في متصفّح كل جهاز على حدة،
+      فما حفظته على الحاسب لا يظهر في الجوال — انقله بزرّ «تصدير» هناك ثم «استيراد» هنا.
+    </p>
+    <div class="savedpop__foot">
+      <button type="button" id="savedExport" class="btn btn--ghost btn--sm" hidden>تصدير ملفًا</button>
+      <label class="btn btn--ghost btn--sm file">
+        استيراد ملف
+        <input type="file" id="savedImport" accept="application/json,.json" hidden>
+      </label>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

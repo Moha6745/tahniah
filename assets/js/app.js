@@ -21,6 +21,10 @@
     savedPop: $('#savedPop'),
     savedClose: $('#savedClose'),
     savedList: $('#savedList'),
+    savedHint: $('#savedHint'),
+    savedEmpty: $('#savedEmpty'),
+    savedExport: $('#savedExport'),
+    savedImport: $('#savedImport'),
     back: $('#back'),
     editorTitle: $('#editorTitle'),
     canvas: $('#card'),
@@ -268,9 +272,11 @@
   function buildSaved(saved) {
     const ids = groupById('mine').ids.filter((id) => TEMPLATES[id]);
     el.savedList.innerHTML = '';
-    el.savedFab.hidden = !ids.length;
     el.savedCount.textContent = ids.length;
-    if (!ids.length) closeSaved();
+    el.savedCount.hidden = !ids.length;       // الأيقونة باقية ليبقى «استيراد» في المتناول
+    el.savedHint.hidden = !ids.length;
+    el.savedEmpty.hidden = !!ids.length;
+    el.savedExport.hidden = !ids.length;
     for (const id of ids) {
       const card = variantCard(id, saved);
       const kill = document.createElement('span');
@@ -286,6 +292,59 @@
       card.appendChild(kill);
       el.savedList.appendChild(card);
     }
+  }
+
+  /**
+   * المحفوظات تعيش في `localStorage` الجهاز نفسه، فلا تنتقل بين الحاسب
+   * والجوال. هذان الزرّان ينقلانها ملفًّا، بلا خادم ولا حساب.
+   */
+  function exportSaved() {
+    const saved = readJSON(MINE_KEY) || {};
+    const ids = Object.keys(saved);
+    if (!ids.length) { toast('لا توجد بطاقات محفوظة'); return; }
+    const blob = new Blob([JSON.stringify({ app: 'tahniah', v: 1, templates: saved }, null, 1)],
+      { type: 'application/json' });
+    const href = URL.createObjectURL(blob);
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = `tahniah-saved-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 4000);
+    toast(`صُدِّرت ${ids.length} بطاقة — افتح الملف على الجهاز الآخر بزرّ «استيراد»`);
+  }
+
+  /** بطاقة سليمة شكلًا: لها اسم وصناديق نصّ. */
+  const validDef = (d) => !!d && typeof d === 'object' && typeof d.label === 'string'
+    && Array.isArray(d.fields) && d.fields.length > 0;
+
+  function importSaved(file) {
+    if (!file) return;
+    file.text().then((text) => {
+      let data;
+      try { data = JSON.parse(text); } catch { toast('الملف غير صالح'); return; }
+      const incoming = data && data.templates && typeof data.templates === 'object' ? data.templates : data;
+      const defs = Object.values(incoming || {}).filter(validDef);
+      if (!defs.length) { toast('لا توجد بطاقات في هذا الملف'); return; }
+      const saved = readJSON(MINE_KEY) || {};
+      let added = 0;
+      for (const def of defs) {
+        const id = !def.id || saved[def.id] ? `my-${Date.now().toString(36)}${added}` : def.id;
+        saved[id] = Object.assign({}, def, { id, group: 'mine' });
+        added++;
+      }
+      if (!writeJSON(MINE_KEY, saved)) {
+        toast('مساحة المتصفّح ممتلئة — احذف بطاقة ثم أعد المحاولة');
+        return;
+      }
+      for (const def of Object.values(saved)) registerTemplate(Object.assign({}, def, { group: 'mine' }));
+      buildVariants();
+      CardRenderer.preload(paintVariants);
+      toast(`أُضيفت ${added} بطاقة إلى المحفوظات`);
+    }).catch(() => toast('تعذّر قراءة الملف'));
   }
 
   function openSaved() {
@@ -1350,6 +1409,11 @@
     });
     el.savedFab.addEventListener('click', () => (el.savedPop.hidden ? openSaved() : closeSaved()));
     el.savedClose.addEventListener('click', closeSaved);
+    el.savedExport.addEventListener('click', exportSaved);
+    el.savedImport.addEventListener('change', () => {
+      importSaved(el.savedImport.files[0]);
+      el.savedImport.value = '';
+    });
     document.addEventListener('pointerdown', (e) => {
       if (el.savedPop.hidden) return;
       if (el.savedPop.contains(e.target) || el.savedFab.contains(e.target)) return;
