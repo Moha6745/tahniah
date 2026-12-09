@@ -80,15 +80,6 @@
           <div class="sheet__preview">
             <canvas id="thumb" width="540" height="675" role="img" aria-label="معاينة القالب"></canvas>
             <span class="dims">معاينة مصغّرة</span>
-
-            <section class="saved" id="savedBox" aria-label="المحفوظات" hidden>
-              <h2 class="saved__title">المحفوظات</h2>
-              <div class="variants variants--saved" id="savedList"></div>
-              <div class="saved__foot">
-                <p class="hint">بطاقاتك المحفوظة وقوالبك المرفوعة — اضغط البطاقة لفتحها والتعديل عليها.</p>
-                <button type="button" id="deleteTemplate" class="btn btn--danger btn--sm" hidden>حذف من المحفوظات</button>
-              </div>
-            </section>
           </div>
         </div>
       </div>
@@ -166,6 +157,23 @@
   <footer class="site-foot">
     <p>البطاقة تُرسم بالشيفرة على <code>canvas</code>، فما تراه في المعاينة هو نفسه ما يُنزَّل.</p>
   </footer>
+
+  <!-- المحفوظات: أيقونة صغيرة في زاوية الشاشة تفتح لوحة البطاقات المحفوظة -->
+  <button type="button" class="fab" id="savedFab" aria-expanded="false" aria-controls="savedPop" title="المحفوظات" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z"/>
+    </svg>
+    <span class="fab__count" id="savedCount">0</span>
+  </button>
+
+  <div class="savedpop" id="savedPop" role="dialog" aria-label="المحفوظات" hidden>
+    <div class="savedpop__head">
+      <strong>المحفوظات</strong>
+      <button type="button" class="btn btn--icon" id="savedClose" title="إغلاق" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="variants variants--saved" id="savedList"></div>
+    <p class="hint">اضغط البطاقة لفتحها والتعديل عليها، أو ✕ لحذفها.</p>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

@@ -16,8 +16,10 @@
     templateNote: $('#templateNote'),
     thumb: $('#thumb'),
     startBtn: $('#startBtn'),
-    deleteTemplate: $('#deleteTemplate'),
-    savedBox: $('#savedBox'),
+    savedFab: $('#savedFab'),
+    savedCount: $('#savedCount'),
+    savedPop: $('#savedPop'),
+    savedClose: $('#savedClose'),
     savedList: $('#savedList'),
     back: $('#back'),
     editorTitle: $('#editorTitle'),
@@ -262,12 +264,39 @@
     paintVariants();
   }
 
-  /** «المحفوظات» معرض مستقل أسفل المعاينة، خارج قائمة المناسبات. */
+  /** «المحفوظات»: لوحة خلف أيقونة الزاوية، خارج قائمة المناسبات. */
   function buildSaved(saved) {
     const ids = groupById('mine').ids.filter((id) => TEMPLATES[id]);
     el.savedList.innerHTML = '';
-    el.savedBox.hidden = !ids.length;
-    for (const id of ids) el.savedList.appendChild(variantCard(id, saved));
+    el.savedFab.hidden = !ids.length;
+    el.savedCount.textContent = ids.length;
+    if (!ids.length) closeSaved();
+    for (const id of ids) {
+      const card = variantCard(id, saved);
+      const kill = document.createElement('span');
+      kill.className = 'variant__kill';
+      kill.textContent = '✕';
+      kill.title = 'حذف من المحفوظات';
+      kill.setAttribute('role', 'button');
+      kill.setAttribute('tabindex', '0');
+      kill.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (confirm(`حذف «${TEMPLATES[id].label}» من المحفوظات؟`)) deleteMyTemplate(id);
+      });
+      card.appendChild(kill);
+      el.savedList.appendChild(card);
+    }
+  }
+
+  function openSaved() {
+    el.savedPop.hidden = false;
+    el.savedFab.setAttribute('aria-expanded', 'true');
+    paintVariants();
+  }
+
+  function closeSaved() {
+    el.savedPop.hidden = true;
+    el.savedFab.setAttribute('aria-expanded', 'false');
   }
 
   /** بطاقة نموذج داخل معرض: مصغّرة واسم ووسم. */
@@ -296,6 +325,19 @@
       }
 
       card.addEventListener('click', () => {
+        const fromSaved = card.parentElement === el.savedList;
+        if (fromSaved) {
+          if (!el.editor.hidden && dirty
+              && !confirm('لديك تعديلات غير محفوظة على البطاقة المفتوحة. فتح المحفوظة يفقدها — أتريد المتابعة؟')) return;
+          closeSaved();
+          selectTemplate(id);
+          syncControls();
+          paintVariants();
+          drawThumb();
+          saveStore();
+          showView('editor');
+          return;
+        }
         if (state.template === id) { showView('editor'); return; }
         selectTemplate(id);
         syncControls();
@@ -336,7 +378,6 @@
     CardRenderer.render(el.thumb, state);
     const saved = readJSON(MINE_KEY) || {};
     const tpl = TEMPLATES[state.template];
-    el.deleteTemplate.hidden = !saved[state.template];
     el.templateNote.textContent = saved[state.template]
       ? 'بطاقة محفوظة — افتحها، عدّل فيها، ثم احفظ التعديلات.'
       : tpl.image
@@ -1167,19 +1208,22 @@
     img.src = URL.createObjectURL(file);
   }
 
-  function deleteMyTemplate() {
-    const id = state.template;
+  function deleteMyTemplate(id) {
     const saved = readJSON(MINE_KEY) || {};
     if (!saved[id]) return;
     const label = saved[id].label;
     delete saved[id];
     writeJSON(MINE_KEY, saved);
     unregisterTemplate(id);
-    selectTemplate(groupById(currentGroup).ids[0] || TEMPLATE_ORDER[0]);
+    if (state.template === id) {
+      selectTemplate(groupById(currentGroup).ids[0] || TEMPLATE_ORDER[0]);
+      if (!el.editor.hidden) showView('start');
+    }
     buildOccasionSelect();
     buildVariants();
     syncControls();
     drawThumb();
+    saveStore();
     toast(`حُذفت «${label}» من المحفوظات`);
   }
 
@@ -1304,7 +1348,14 @@
       e.preventDefault();
       e.returnValue = '';
     });
-    el.deleteTemplate.addEventListener('click', deleteMyTemplate);
+    el.savedFab.addEventListener('click', () => (el.savedPop.hidden ? openSaved() : closeSaved()));
+    el.savedClose.addEventListener('click', closeSaved);
+    document.addEventListener('pointerdown', (e) => {
+      if (el.savedPop.hidden) return;
+      if (el.savedPop.contains(e.target) || el.savedFab.contains(e.target)) return;
+      closeSaved();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSaved(); });
 
     el.pattern.addEventListener('change', () => { state.pattern = el.pattern.checked; drawThumb(); saveStore(); });
     el.motif.addEventListener('change', () => { state.motif = el.motif.checked; drawThumb(); saveStore(); });
