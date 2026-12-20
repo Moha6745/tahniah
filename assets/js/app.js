@@ -130,7 +130,7 @@
     state.template = store.template;
     state.theme = THEMES[store.theme] ? store.theme : TEMPLATES[store.template].theme;
     state.themeTouched = !!store.themeTouched;
-    state.size = SIZES[store.size] ? store.size : 'portrait';
+    state.size = SIZES[store.size] && !SIZES[store.size].hidden ? store.size : 'portrait';
     state.pattern = store.pattern !== false;
     state.motif = store.motif !== false;
     state.fields = cloneFields(state.template);
@@ -497,6 +497,7 @@
   function buildSizes() {
     el.sizes.innerHTML = '';
     for (const s of Object.values(SIZES)) {
+      if (s.hidden) continue;               // مقاسات القوالب الثابتة لا تُختار يدويًا
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip chip--sm';
@@ -537,6 +538,7 @@
     dirty = false;
     if (!state.themeTouched) state.theme = TEMPLATES[id].theme;
     if (TEMPLATES[id].size) state.size = TEMPLATES[id].size;   // خلفية جاهزة بمقاس ثابت
+    else if (SIZES[state.size] && SIZES[state.size].hidden) state.size = 'portrait';
     selectedId = null;
     editingId = null;
   }

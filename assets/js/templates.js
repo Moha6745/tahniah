@@ -9,6 +9,9 @@ const SIZES = {
   portrait: { id: 'portrait', label: 'رأسي ٤:٥', w: 1080, h: 1350 },
   square:   { id: 'square',   label: 'مربّع ١:١',  w: 1080, h: 1080 },
   story:    { id: 'story',    label: 'ستوري ٩:١٦', w: 1080, h: 1920 },
+  /* مقاسات خاصة بقوالب ثابتة المقاس؛ hidden يُخفيها من أزرار المقاس */
+  invite:   { id: 'invite',   label: 'دعوة ٢:٣',    w: 1080, h: 1620, hidden: true },
+  letter:   { id: 'letter',   label: 'نموذج رسمي', w: 1700, h: 2200, hidden: true },
 };
 
 /** نسبة الارتفاع المرجعية التي كُتبت عليها مواضع الصناديق (رأسي ٤:٥). */
@@ -97,6 +100,97 @@ function classicFields(o) {
     field({ id: 'message', text: o.messages[0], y: 59, size: 0.036, w: 70 }),
     field({ id: 'signoff', text: 'مع أطيب التمنيات', y: 86, size: 0.03, color: 'soft', line: 1.5 }),
   ];
+}
+
+/**
+ * يحوّل مركز سطر نصّي (بالبكسل على الصفحة) إلى y الصندوق.
+ * في القوالب المطلقة y هو أعلى الصندوق لا مركزه، فنطرح نصف ارتفاع السطر.
+ */
+function topOf(centerPx, size, line, W, H) {
+  return +(((centerPx - (size * W * line) / 2) / H) * 100).toFixed(2);
+}
+
+/** حقول الدعوة (خلفية ١٠٨٠×١٦٢٠). كلها نصوص عادية قابلة للتغيير. */
+function inviteFields(o) {
+  const W = 1080, H = 1620;
+  const olive = '#575c45';
+  const body = '#4a4a3c';
+  const row = (id, text, cx, cy, size, extra) => field(Object.assign({
+    id, text, x: cx, y: topOf((cy / 1536) * H, size, 1.5, W, H),
+    size, line: 1.5, font: 'modern', weight: '500', color: body, w: 34,
+  }, extra));
+  return [
+    field({ id: 'title', text: o.title, x: 51, y: topOf(0.203 * H, 0.118, 1.2, W, H), size: 0.118,
+      font: 'cairo', weight: '700', color: olive, w: 70, line: 1.2 }),
+    row('greeting', 'أهلي الأحبة ..', 52, 478, 0.04, { w: 50, color: body }),
+    field({ id: 'message', text: o.body, x: 50, y: topOf((607 / 1536) * H, 0.038, 1.62, W, H), size: 0.038,   // مركز السطر الأول
+      font: 'modern', weight: '500', color: body, w: 84, line: 1.62 }),
+    row('dayName', 'يوم الخميس', 69.3, 878, 0.036, { weight: '700', color: olive }),
+    row('gDate', '31 - ديسمبر - 2026 م', 69.3, 934, 0.034, { w: 38 }),
+    row('hLabel', 'الموافق', 32.2, 878, 0.036, { weight: '700', color: olive }),
+    row('hDate', '22 - 7 - 1448 هـ', 32.2, 934, 0.034, { w: 38 }),
+    row('closing', 'ننتظركم بكل حب', 51, 1042, 0.038, { w: 54 }),
+    row('place', 'في منزلنا', 49.3, 1171, 0.034, { w: 26, color: '#ffffff' }),
+  ];
+}
+
+/**
+ * حقول نموذج طلب الصرف (صفحة Letter بالبكسل ١٧٠٠×٢٢٠٠).
+ * مواضع الخانات مأخوذة من إحداثيات الجداول في الصورة؛ كل صندوق أعلى-يسار-يمين
+ * بحسب خانته، والخانات الفارغة لا تُرسم في الصورة النهائية.
+ */
+function disbursementFields() {
+  const W = 1700, H = 2200;
+  const size = 0.0165, line = 1.35;
+  const cell = (id, placeholder, cx, cy, w, extra) => field(Object.assign({
+    id, text: '', placeholder,
+    x: +((cx / W) * 100).toFixed(2), y: topOf(cy, size, line, W, H),
+    w: +((w / W) * 100).toFixed(2), size, line, font: 'modern', weight: '500', color: '#111111',
+  }, extra));
+  const rows = [550, 607, 665, 723];
+  const fields = [];
+
+  // التاريخ: الميلادي ثم الهجري، ويمين كل منهما يلاصق كلمة «التاريخ:» المطبوعة
+  const dateBox = (id, text, cy) => field({
+    id, text, x: 18.9, w: 15, y: topOf(cy, 0.0175, 1.3, W, H), size: 0.0175, line: 1.3,
+    font: 'modern', weight: '700', color: '#111111', align: 'right',
+  });
+  fields.push(dateBox('dateG', '\u00a0\u00a0/\u00a0\u00a0\u00a0\u00a0/\u00a02026 م', 323));
+  fields.push(dateBox('dateH', '\u00a0\u00a0/\u00a0\u00a0\u00a0\u00a0/\u00a01448 هـ', 368));
+
+  // المبلغ: ريال وهللة
+  fields.push(cell('riyal', 'ريال', 1260, 378, 225, { size: 0.02, weight: '700' }));
+  fields.push(cell('halala', 'هللة', 1440, 378, 105, { size: 0.02, weight: '700' }));
+
+  // جدول البنود: ٤ صفوف × (بند الصرف، التفاصيل، القيمة)
+  rows.forEach((cy, i) => {
+    const n = i + 1;
+    fields.push(cell(`item${n}`, `بند ${n}`, 368, cy, 320));
+    fields.push(cell(`detail${n}`, `التفاصيل ${n}`, 851, cy, 590));
+    fields.push(cell(`amount${n}`, `القيمة ${n}`, 1329, cy, 320));
+  });
+
+  // مقدّم الطلب والإدارة
+  fields.push(cell('requester', 'مقدّم الطلب', 1268, 931, 440));
+  fields.push(cell('dept', 'الإدارة', 832, 931, 395));
+
+  // مبررات الطلب: يبدأ تحت العنوان ويمتدّ أسطرًا
+  fields.push(field({
+    id: 'reason', text: '', placeholder: 'مبررات الطلب',
+    x: 49.9, w: 74, y: +(((1032) / H) * 100).toFixed(2), size: 0.0165, line: 1.7,
+    font: 'modern', weight: '500', color: '#111111', align: 'right',
+  }));
+
+  // علامات ✓ فوق مربعات رأي المحاسب والمدير التنفيذي
+  const tick = (id, cx, cy) => field({
+    id, text: '', placeholder: '✓', x: +((cx / W) * 100).toFixed(2), w: 4,
+    y: topOf(cy, 0.024, 1, W, H), size: 0.024, line: 1, font: 'modern', weight: '700', color: '#111111',
+  });
+  fields.push(tick('tickInBudget', 1195, 1288));
+  fields.push(tick('tickOutBudget', 805, 1288));
+  fields.push(tick('tickApprove', 1195, 1408));
+  fields.push(tick('tickReject', 805, 1408));
+  return fields;
 }
 
 /**
@@ -222,6 +316,40 @@ const TEMPLATES = {
       field({ id: 'father', text: '', placeholder: 'بنت فلان', y: 52.2, size: 0.025, font: 'thmanyahSans', color: '#cf8295', w: 60, line: 1.6 }),
       field({ id: 'wish', text: 'اللهم أنبتها نباتًا حسنًا وبارك لنا فيها\nواجعلها قُرّة عينٍ لنا', y: 65, size: 0.027, font: 'thmanyahSans', color: '#978a6f', w: 82, line: 1.9 }),
     ],
+  },
+
+  /* ───── دعوات: نفس الخلفية، والنصوص كلها قابلة للتعديل ───── */
+
+  inviteDinner: {
+    id: 'inviteDinner', label: 'دعوة عشاء', eyebrow: 'دعوة', title: 'دعوة عشاء',
+    image: 'assets/templates/invite-dinner.jpg', absolute: true, size: 'invite',
+    background: 'plain', motif: 'none', frame: false, theme: 'sage', photoMode: 'full',
+    messages: ['وجودكم يسعدنا ويكتمل به مساؤنا الجميل'],
+    fields: inviteFields({
+      title: 'دعوة عشاء',
+      body: 'وجودكم يسعدنا ويكتمل به مساؤنا الجميل،\nفكونوا معنا في عشاءٍ مميز في منزلنا',
+    }),
+  },
+
+  inviteLunch: {
+    id: 'inviteLunch', label: 'دعوة غداء', eyebrow: 'دعوة', title: 'دعوة غداء',
+    image: 'assets/templates/invite-dinner.jpg', absolute: true, size: 'invite',
+    background: 'plain', motif: 'none', frame: false, theme: 'sage', photoMode: 'full',
+    messages: ['وجودكم يسعدنا ويكتمل به يومنا الجميل'],
+    fields: inviteFields({
+      title: 'دعوة غداء',
+      body: 'وجودكم يسعدنا ويكتمل به يومنا الجميل،\nفكونوا معنا في غداءٍ مميز في منزلنا',
+    }),
+  },
+
+  /* ───── نموذج رسمي: طلب صرف (مقاس Letter ثابت) ───── */
+
+  disbursement: {
+    id: 'disbursement', label: 'طلب صرف', eyebrow: 'نموذج', title: 'طلب صرف',
+    image: 'assets/templates/disbursement-form.jpg', absolute: true, size: 'letter',
+    background: 'plain', motif: 'none', frame: false, theme: 'ivory', photoMode: 'full',
+    messages: [''],
+    fields: disbursementFields(),
   },
 
   eidFitr: {
@@ -377,6 +505,8 @@ const GROUPS = [
   { id: 'newhome',    label: 'بيت جديد',       ids: ['newhome'] },
   { id: 'thanks',     label: 'شكر وتقدير',     ids: ['thanks'] },
   { id: 'umrah',      label: 'حج وعمرة',       ids: ['umrah'] },
+  { id: 'invite',     label: 'دعوات',          ids: ['inviteDinner', 'inviteLunch'] },
+  { id: 'forms',      label: 'نماذج رسمية',    ids: ['disbursement'] },
   { id: 'mine',       label: 'المحفوظات',  ids: [] },
 ];
 
